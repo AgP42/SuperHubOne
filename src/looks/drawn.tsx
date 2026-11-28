@@ -71,22 +71,28 @@ function T({g, x, y, font, size, color, align = 'left', ls = 0, text, small, w =
 }) {
   const fm = FONT_METRICS[font] ?? {asc: 1, desc: 0.25};
   const left = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
-  const style = {
-    position: 'absolute' as const, left: g.ox + left * g.s, top: g.oy + (y - fm.asc * size) * g.s, width: w * g.s,
-    fontFamily: font, fontSize: size * g.s, lineHeight: (fm.asc + fm.desc) * size * g.s, letterSpacing: ls * g.s,
-    color, textAlign: align, includeFontPadding: false,
-  };
-  return (
-    <Text style={style} numberOfLines={1} onPress={onPress} suppressHighlighting>
+  const lh = (fm.asc + fm.desc) * size * g.s;
+  const box = {position: 'absolute' as const, left: g.ox + left * g.s, top: g.oy + (y - fm.asc * size) * g.s, width: w * g.s};
+  const style = {fontFamily: font, fontSize: size * g.s, lineHeight: lh, letterSpacing: ls * g.s, color, textAlign: align, includeFontPadding: false};
+  const line = (
+    <Text style={onPress ? style : [box, style]} numberOfLines={1}>
       {text}
       {small ? <Text style={{fontSize: size * g.s * 0.32, letterSpacing: 1 * g.s}}> {small}</Text> : null}
     </Text>
+  );
+  // A tap on plain Text does nothing on the Supernote, so a tappable line is a button the size of the line.
+  return onPress ? (
+    <TouchableOpacity activeOpacity={0.6} onPress={onPress} hitSlop={{top: 6, bottom: 6}} style={[box, {height: lh}]}>
+      {line}
+    </TouchableOpacity>
+  ) : (
+    line
   );
 }
 
 // ---------------------------------------------------------------- this month's calendar (Manta)
 function Calendar({g, S, D, now, onDay}: {g: Geo; S: any; D: any; now: Date; onDay?: (d: Date) => void}) {
-  const pick = onDay ? (d: number) => () => onDay(new Date(now.getFullYear(), now.getMonth(), d)) : () => undefined;
+  const pick = (d: number) => (onDay ? () => onDay(new Date(now.getFullYear(), now.getMonth(), d)) : undefined);
   if (D.readyCal) {
     // Ready: text columns, today in reverse
     const C = D.readyCal, P = 'PressStart2P-Regular';
