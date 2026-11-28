@@ -107,8 +107,8 @@ const READY={n:7,group:'retro',name:'Ready',keep:false,fg:'#d6d6d6',scr:'#3a3a3a
  draw(c,W,H,M){const F='12px "Press Start 2P"',fg=this.fg,mid=this.mid;c.fillStyle=this.border;c.fillRect(0,0,W,H);c.fillStyle=this.scr;c.fillRect(26,36,W-52,H-60);
    txt(c,'**** SUPERHUBONE 64 ****',300,72,F,fg,'center');txt(c,'TUE 24 NOV 2026  WK 48',300,94,F,fg,'center');txt(c,'READY.',44,126,F,fg);[['gear',46,66],['refresh',518,66],['chev',552,66]].forEach(([k,x,y])=>ctrl(c,k,x,y,fg,2));
    {blockText(c,'09:41',46,M?142:146,M?8:9,fg);
-     const x0=318,f12='12px "Press Start 2P"';txt(c,'NOVEMBER 2026',x0+120,144,f12,fg,'center');txt(c,'MO TU WE TH FR SA SU',x0,170,f12,mid);
-     monthCells().forEach(({d,row,col})=>{const x=x0+col*36,y=196+row*23;const s=String(d).padStart(2,' ');
+     const x0=318,f12='12px "Press Start 2P"';txt(c,'NOVEMBER 2026',x0+120,126,f12,fg,'center');txt(c,'MO TU WE TH FR SA SU',x0,152,f12,mid);
+     monthCells().forEach(({d,row,col})=>{const x=x0+col*36,y=178+row*23;const s=String(d).padStart(2,' ');
        if(d===24){c.fillStyle=fg;c.fillRect(x-3,y-14,30,18);txt(c,s,x,y,f12,this.scr);}else txt(c,s,x,y,f12,fg);});
    }
    BTN.forEach((b,i)=>M?this.tile(c,b,78+(i%5)*111,370+(i/5|0)*92,.78):this.tile(c,b,78+(i%5)*111,372+(i/5|0)*108,1));

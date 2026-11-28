@@ -139,7 +139,7 @@ const SPEC = {
         {k: 'readyDate', x: 300, y: 94, font: FONT.press, size: 12, color: '#222222', align: 'center'},
       ],
       blockTime: {x: 46, y: 142, cell: 8},
-      readyCal: {x: 318, y: 196, head: {x: 438, y: 144}, colW: 36, rowH: 23},
+      readyCal: {x: 318, y: 178, head: {x: 438, y: 126}, colW: 36, rowH: 23},
       battery: {type: 'none'},
     },
     nomad: {
@@ -147,7 +147,7 @@ const SPEC = {
         {k: 'readyDate', x: 300, y: 94, font: FONT.press, size: 12, color: '#222222', align: 'center'},
       ],
       blockTime: {x: 46, y: 146, cell: 9},
-      readyCal: {x: 318, y: 196, head: {x: 438, y: 144}, colW: 36, rowH: 23},
+      readyCal: {x: 318, y: 178, head: {x: 438, y: 126}, colW: 36, rowH: 23},
       battery: {type: 'none'},
     },
   },
