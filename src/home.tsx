@@ -13,8 +13,10 @@ import {createDoc, createNote, openFile, openFolder, launchApp} from './open';
 import {noteTitle, recentModifiedFiles, scanStars} from './scanner';
 import {cacheDir} from './paths';
 import {setRoute} from './route';
-import {lookIcon} from './looks/icons';
-import type {LookId} from './config';
+import {leavePlugin} from './bubble';
+import {buttonPicture} from './looks/icons';
+import type {LookId, ShelfKind} from './config';
+export type {ShelfKind};
 
 /** Where people drop their own button pictures (PNG/JPG). */
 export const USER_ICON_DIR = '/storage/emulated/0/MyStyle/SuperHubOne/Icons';
@@ -45,10 +47,21 @@ export const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Fr
 export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 // ---- Clock ----------------------------------------------------------------
-/** The current time (repainted once a minute, on the minute: e-ink) and the battery. */
+/** Bumps each time the ↻ refresh button is tapped, so a page can reload its data. */
+export function useRefreshTick(): number {
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const sub = DeviceEventEmitter.addListener('dashboard_refresh_all', () => setTick(t => t + 1));
+    return () => sub.remove();
+  }, []);
+  return tick;
+}
+
+/** The current time (repainted once a minute, on the minute: e-ink) and the battery, whose level is
+ *  null while it is unknown (not read yet, or the read failed). */
 export function useNow(nonce: number) {
   const [now, setNow] = useState(() => new Date());
-  const [bat, setBat] = useState<{level: number; charging: boolean} | null>(null);
+  const [bat, setBat] = useState<{level: number | null; charging: boolean} | null>(null);
   useEffect(() => {
     setNow(new Date());
     let iv: ReturnType<typeof setInterval> | undefined;
@@ -56,16 +69,34 @@ export function useNow(nonce: number) {
       setNow(new Date());
       iv = setInterval(() => setNow(new Date()), 60000);
     }, 60000 - (Date.now() % 60000));
-    DashboardNative?.getBattery?.().then(setBat).catch(() => {});
+    DashboardNative?.getBattery?.()
+      .then((b: any) => setBat({level: typeof b?.level === 'number' && b.level >= 0 ? b.level : null, charging: !!b?.charging}))
+      .catch(() => {});
     return () => {
       clearTimeout(to);
       if (iv) clearInterval(iv);
     };
   }, [nonce]);
-  return {now, bat};
+  return {now, bat, level: bat?.level ?? null};
 }
 
-function timeParts(now: Date, hour24: boolean) {
+/** This month, Monday first: each day with its week row and weekday column. */
+export function monthCells(now: Date): {d: number; row: number; col: number}[] {
+  const y = now.getFullYear(), m = now.getMonth();
+  const lead = (new Date(y, m, 1).getDay() + 6) % 7;
+  const days = new Date(y, m + 1, 0).getDate();
+  return Array.from({length: days}, (_, i) => ({d: i + 1, row: Math.floor((lead + i) / 7), col: (lead + i) % 7}));
+}
+
+/** What the cog, ↻ and ⌄ buttons do, the same in every look. */
+export const CONTROLS = {
+  gear: () => setRoute('config'),
+  refresh: () => DeviceEventEmitter.emit('dashboard_refresh_all'),
+  fold: () => leavePlugin(),
+};
+
+/** The time as text in 24- or 12-hour form, and 'am'/'pm' ('' for 24-hour). */
+export function timeParts(now: Date, hour24: boolean) {
   let h = now.getHours();
   const m = String(now.getMinutes()).padStart(2, '0');
   let ampm = '';
@@ -73,11 +104,11 @@ function timeParts(now: Date, hour24: boolean) {
     ampm = h < 12 ? ' am' : ' pm';
     h = h % 12 || 12;
   }
-  return {time: `${hour24 ? String(h).padStart(2, '0') : h}:${m}`, ampm};
+  return {time: `${hour24 ? String(h).padStart(2, '0') : h}:${m}`, ampm: ampm.trim()};
 }
 
-function metaLine(now: Date, bat: {level: number; charging: boolean} | null) {
-  return [`Week ${isoWeek(now)}`, bat && bat.level >= 0 ? `Battery ${bat.level}%${bat.charging ? ' ⚡' : ''}` : null].filter(Boolean).join('   ·   ');
+function metaLine(now: Date, bat: {level: number | null; charging: boolean} | null) {
+  return [`Week ${isoWeek(now)}`, bat?.level != null ? `Battery ${bat.level}%${bat.charging ? ' ⚡' : ''}` : null].filter(Boolean).join('   ·   ');
 }
 
 /** Minimal's clock: time, date, week and battery beside this month's calendar. On the Nomad
@@ -92,7 +123,7 @@ export function HomeClock({hour24, nonce, font, bold, onDay, nomad}: {hour24: bo
       <View style={{flex: 1}}>
         <Text style={[{fontSize: z.t, fontWeight: bold ? '600' : '200', color: INK, letterSpacing: bold ? -2 : -5, lineHeight: z.lh}, ff]} numberOfLines={1}>
           {time}
-          {ampm ? <Text style={{fontSize: z.t / 4}}>{ampm}</Text> : null}
+          {ampm ? <Text style={{fontSize: z.t / 4}}> {ampm}</Text> : null}
         </Text>
         <Text style={[{fontSize: z.d, fontWeight: '300', color: INK, marginTop: 2}, ff]} numberOfLines={1}>
           {DAYS[now.getDay()]}, {now.getDate()} {MONTHS[now.getMonth()]}
@@ -117,7 +148,7 @@ export function PencilClock({hour24, nonce, font, bold, nomad}: {hour24: boolean
       <Image source={FRAME} style={{position: 'absolute', top: 0, left: 0, width: '100%', height: '100%'}} resizeMode="stretch" fadeDuration={0} />
       <Text style={[{fontSize: z.t, fontWeight: bold ? '700' : '200', color: INK, letterSpacing: bold ? -1 : -2, lineHeight: z.lh}, ff]}>
         {time}
-        {ampm ? <Text style={{fontSize: z.t / 3}}>{ampm}</Text> : null}
+        {ampm ? <Text style={{fontSize: z.t / 3}}> {ampm}</Text> : null}
       </Text>
       <Text style={[{fontSize: z.d, fontWeight: '600', color: INK, marginTop: 2}, ff]}>
         {DAYS[now.getDay()]} {now.getDate()} {MONTHS[now.getMonth()]}
@@ -133,11 +164,8 @@ function MonthGrid({now, font, onDay, cell = 40}: {now: Date; font?: string; onD
   const ff = font ? {fontFamily: font} : null;
   const y = now.getFullYear();
   const m = now.getMonth();
-  const lead = (new Date(y, m, 1).getDay() + 6) % 7; // Monday first
-  const days = new Date(y, m + 1, 0).getDate();
-  const cells: (number | null)[] = [...Array(lead).fill(null), ...Array.from({length: days}, (_, i) => i + 1)];
-  while (cells.length % 7) cells.push(null);
-  const weeks = Array.from({length: cells.length / 7}, (_, w) => cells.slice(w * 7, w * 7 + 7));
+  const weeks: (number | null)[][] = [];
+  for (const {d, row, col} of monthCells(now)) (weeks[row] ??= Array(7).fill(null))[col] = d;
   return (
     <View style={{width: cell * 7}}>
       <Text style={[{fontSize: 20, fontWeight: '500', color: INK, marginBottom: 6, marginLeft: 4}, ff]}>{MONTHS[m]}</Text>
@@ -185,12 +213,32 @@ export async function openToday(root: string, d: Date = new Date()) {
   return openFolder(root);
 }
 
+/** Any file the Supernote can open. */
+export const OPENABLE = /\.(note|pdf|epub|cbz|fb2|xps|txt|doc|docx)$/i;
+
+/** The most recently changed file in a folder (not its subfolders) that the Supernote can open, whatever it
+ *  is called: notes open where you left off, documents on page 1. The folder itself when it holds none. */
+export async function openNewest(root: string) {
+  try {
+    const list: any[] = (await DashboardNative.listDir(root)) ?? [];
+    const files = list.filter(e => !e.isDir && !e.name.startsWith('.') && OPENABLE.test(e.name));
+    if (files.length) {
+      const newest = files.reduce((a, b) => ((b.mtime ?? 0) > (a.mtime ?? 0) ? b : a));
+      return openFile(newest.path, /\.note$/i.test(newest.name) ? 0 : 1);
+    }
+  } catch (e: any) {
+    log(`newest in ${root} failed: ${e?.message}`);
+  }
+  return openFolder(root);
+}
+
 export function pressDock(d: DockItem, onBlock: (b: string) => void, onNewNote?: (d: Extract<DockItem, {kind: 'create'}>) => void) {
   if (d.kind === 'none') setRoute('config');
   else if (d.kind === 'folder') openFolder(d.path);
   else if (d.kind === 'note') void openFile(d.path, 0);
   else if (d.kind === 'app') launchApp(d.component);
   else if (d.kind === 'today') void openToday(d.root);
+  else if (d.kind === 'newest') void openNewest(d.root);
   else if (d.kind === 'create' && d.doc) void createDoc(d.folder);
   else if (d.kind === 'create' && d.ask !== false && onNewNote) onNewNote(d);
   else if (d.kind === 'create') void createNote(d.folder, d.template, d.recognition, undefined, d.landscape);
@@ -199,8 +247,7 @@ export function pressDock(d: DockItem, onBlock: (b: string) => void, onNewNote?:
 
 /** A button's picture in Pencil sketch (the sketch alone) or Minimal (a line icon on a soft tile). */
 export function DockPicture({d, size, look = 'minimal'}: {d: DockItem; size: number; look?: LookId}) {
-  const own = d.icon?.startsWith('/');
-  const src = own ? {uri: 'file://' + d.icon} : lookIcon(look, d.icon);
+  const {src, own} = buttonPicture(look, d.icon);
   if (look === 'pencil') {
     if (src) return <Image source={src} style={{width: size, height: size}} resizeMode="contain" fadeDuration={0} />;
     return (
@@ -255,7 +302,7 @@ export function Dock({items, onBlock, onNewNote, font, look = 'minimal', nomad}:
 }
 
 // ---- Recent page previews ---------------------------------------------------
-export interface Thumb {
+interface Thumb {
   path: string;
   mtime: number;
   png?: string;
@@ -323,11 +370,7 @@ export function ago(ms: number): string {
 /** The most recent notes and documents with their modified time, page previews filled in one at a time. */
 export function useRecentThumbs(count: number, nonce: number): Thumb[] | null {
   const [items, setItems] = useState<Thumb[] | null>(null);
-  const [tick, setTick] = useState(0);
-  useEffect(() => {
-    const sub = DeviceEventEmitter.addListener('dashboard_refresh_all', () => setTick(t => t + 1));
-    return () => sub.remove();
-  }, []);
+  const tick = useRefreshTick();
   useEffect(() => {
     let alive = true;
     if (count <= 0) return;
@@ -474,13 +517,9 @@ function PageHeading({title, sub, font, s = 1}: {title: string; sub: string; fon
 /** Every page with a hand-drawn five-point star, newest notes first. */
 export function StarredPages({folders, nonce, font, s = 1}: {folders: string[]; nonce: number; font?: string; s?: number}) {
   const [cards, setCards] = useState<Card[] | null>(null);
-  const [tick, setTick] = useState(0);
+  const tick = useRefreshTick();
   const [alive] = useState(() => ({v: true}));
   useEffect(() => () => void (alive.v = false), [alive]);
-  useEffect(() => {
-    const sub = DeviceEventEmitter.addListener('dashboard_refresh_all', () => setTick(t => t + 1));
-    return () => sub.remove();
-  }, []);
   useEffect(() => {
     (async () => {
       try {
@@ -518,13 +557,9 @@ export function StarredPages({folders, nonce, font, s = 1}: {folders: string[]; 
 export function FavouritesPage({paths, nonce, font, s = 1}: {paths: string[]; nonce: number; font?: string; s?: number}) {
   const [cards, setCards] = useState<Card[] | null>(null);
   const [err, setErr] = useState('');
-  const [tick, setTick] = useState(0);
+  const tick = useRefreshTick();
   const [alive] = useState(() => ({v: true}));
   useEffect(() => () => void (alive.v = false), [alive]);
-  useEffect(() => {
-    const sub = DeviceEventEmitter.addListener('dashboard_refresh_all', () => setTick(t => t + 1));
-    return () => sub.remove();
-  }, []);
   useEffect(() => {
     (async () => {
       try {
@@ -572,7 +607,6 @@ export type {HomeConfig};
 const DOC_EXT = /\.(pdf|epub|doc|docx|txt|cbz|fb2|xps)$/i;
 const PER_SHELF = 5; // five covers fit across the page, so shelves don't scroll
 
-export type ShelfKind = 'notes' | 'docs' | 'favourites' | 'starred';
 export const SHELF_TITLES: Record<ShelfKind, string> = {
   notes: 'Recently opened notes',
   docs: 'Recently read',
@@ -589,13 +623,12 @@ interface Book {
   png?: string;
 }
 
-const isFolderPath = (p: string) => !/\.[a-z0-9]{2,5}$/i.test(p);
 
 function Cover({b, font, s}: {b: Book; font?: string; s: number}) {
   const ff = font ? {fontFamily: font} : null;
   const t = Math.min(s, 1.0);
-  if (isFolderPath(b.path) || DOC_EXT.test(b.path)) {
-    const folder = isFolderPath(b.path);
+  if (isFolder(b.path) || DOC_EXT.test(b.path)) {
+    const folder = isFolder(b.path);
     return (
       <View style={{aspectRatio: 0.75, backgroundColor: folder ? '#5a5a5a' : '#3a3a3a', borderLeftWidth: 10, borderColor: '#1e1e1e', padding: 16, justifyContent: 'space-between'}}>
         <Text style={[{fontSize: 22 * t, fontWeight: '600', color: '#ffffff', lineHeight: 28 * t}, ff]} numberOfLines={6}>
@@ -625,7 +658,7 @@ function Shelf({title, books, font, s}: {title: string; books: Book[] | null; fo
         {books === null && <Text style={[{fontSize: 17 * s, color: GREY, marginBottom: 20}, ff]}>loading…</Text>}
         {books?.length === 0 && <Text style={[{fontSize: 17 * s, color: GREY, marginBottom: 20}, ff]}>Nothing here yet.</Text>}
         {books?.map(b => (
-          <TouchableOpacity key={b.key} onPress={() => (isFolderPath(b.path) ? openFolder(b.path) : openFile(b.path, b.openPage))} style={{width: '17.6%', marginRight: '3%'}}>
+          <TouchableOpacity key={b.key} onPress={() => (isFolder(b.path) ? openFolder(b.path) : openFile(b.path, b.openPage))} style={{width: '17.6%', marginRight: '3%'}}>
             <Cover b={b} font={font} s={s} />
             <View style={{position: 'absolute', right: -4, top: 4, bottom: -4, width: 4, backgroundColor: '#bdbdbd'}} />
           </TouchableOpacity>
@@ -663,36 +696,37 @@ async function booksFor(kind: ShelfKind, favPaths: string[], starFolders: string
 /** The Bookshelf page: the shelves the user chose in settings, in their order. */
 export function RecentShelves({shelves, favPaths, starFolders, nonce, font, s = 1}: {shelves: ShelfKind[]; favPaths: string[]; starFolders: string[]; nonce: number; font?: string; s?: number}) {
   const [books, setBooks] = useState<Record<number, Book[] | null>>({});
-  const [tick, setTick] = useState(0);
-  useEffect(() => {
-    const sub = DeviceEventEmitter.addListener('dashboard_refresh_all', () => setTick(t => t + 1));
-    return () => sub.remove();
-  }, []);
+  const tick = useRefreshTick();
   useEffect(() => {
     let alive = true;
-    const withTimeout = <T,>(p: Promise<T>, ms: number, fallback: T) => Promise.race([p, new Promise<T>(r => setTimeout(() => r(fallback), ms))]);
-    // each shelf loads on its own, so one slow source can't hold up the others
-    shelves.forEach((k, i) => {
-      (async () => {
-        log(`shelf ${k}: start`);
-        let list: Book[] = [];
-        try {
-          list = await withTimeout(booksFor(k, favPaths, starFolders), 15000, [] as Book[]);
-        } catch (e: any) {
-          log(`shelf ${k} failed: ${e?.message}`);
-        }
-        log(`shelf ${k}: ${list.length} covers`);
-        if (!alive) return;
-        setBooks(cur => ({...cur, [i]: list}));
-        // previews one at a time: rendering pages is heavy on the tablet
-        for (const b of list) {
-          if (isFolderPath(b.path) || DOC_EXT.test(b.path)) continue;
-          const png = await withTimeout(pagePreview(b.path, b.mtime, b.page0), 10000, undefined);
+    const withTimeout = <T,>(p: Promise<T>, ms: number, fallback: T) => {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      return Promise.race([p, new Promise<T>(r => (timer = setTimeout(() => r(fallback), ms)))]).finally(() => clearTimeout(timer));
+    };
+    (async () => {
+      // each shelf loads on its own, so one slow source can't hold up the others...
+      const lists = await Promise.all(
+        shelves.map(async (k, i) => {
+          let list: Book[] = [];
+          try {
+            list = await withTimeout(booksFor(k, favPaths, starFolders), 15000, [] as Book[]);
+          } catch (e: any) {
+            log(`shelf ${k} failed: ${e?.message}`);
+          }
+          log(`shelf ${k}: ${list.length} covers`);
+          if (alive) setBooks(cur => ({...cur, [i]: list}));
+          return list;
+        }),
+      );
+      // ...then the page previews, one at a time across all shelves: rendering pages is heavy on the tablet
+      for (let i = 0; i < lists.length; i++)
+        for (const b of lists[i]) {
           if (!alive) return;
-          if (png) setBooks(cur => ({...cur, [i]: (cur[i] ?? []).map(x => (x.key === b.key ? {...x, png} : x))}));
+          if (isFolder(b.path) || DOC_EXT.test(b.path)) continue;
+          const png = await withTimeout(pagePreview(b.path, b.mtime, b.page0), 10000, undefined);
+          if (alive && png) setBooks(cur => ({...cur, [i]: (cur[i] ?? []).map(x => (x.key === b.key ? {...x, png} : x))}));
         }
-      })();
-    });
+    })();
     return () => {
       alive = false;
     };

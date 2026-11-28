@@ -216,6 +216,8 @@ export type DockItem = (
   | {kind: 'app'; label: string; glyph: string; component: string; appLabel?: string}
   /** A dated planner: today's notebook <root>/<year>/<yyyy-mm-dd>.note on page 2, or <root>/<name> <year>.note when today has none. */
   | {kind: 'today'; label: string; glyph: string; root: string}
+  /** The most recently changed note, PDF or EPUB in a folder: for a folder another app drops files into. */
+  | {kind: 'newest'; label: string; glyph: string; root: string}
   /** Make a new notebook in `folder` (named like the Supernote does: YYYYMMDD_HHMMSS) and open it.
    *  `template` is a system template name or a template image path; `recognition` = real-time
    *  recognition notebook. doc = a typed document (.doc) in the Supernote's document editor instead. ask (default
@@ -241,20 +243,24 @@ export interface HomeConfig {
   /** Clock digits in bold instead of the thin face. */
   clockBold?: boolean;
   /** Which look the home screen wears. */
-  look?: LookId;
+  look: LookId;
   /** Which tablet layout to use: 'auto' reads the screen size. */
-  screen?: ScreenChoice;
+  screen: ScreenChoice;
   /** The first-time set-up (choose a look) has been done. */
   setupDone?: boolean;
   /** Gamer: show each console button's name beside it (false = buttons only). */
   labels?: boolean;
-  /** What each of the Bookshelf page's three shelves shows: notes, docs, favourites or starred. */
-  shelves?: string[];
+  /** What each of the Bookshelf page's three shelves shows. */
+  shelves: ShelfKind[];
 }
 
-export type LookId = 'pencil' | 'minimal' | 'gamer' | 'orbit' | 'interface' | 'lattice' | 'ready';
-export const LOOK_IDS: LookId[] = ['pencil', 'minimal', 'gamer', 'orbit', 'interface', 'lattice', 'ready'];
-export type ScreenChoice = 'auto' | 'manta' | 'nomad';
+export const LOOK_IDS = ['pencil', 'minimal', 'gamer', 'orbit', 'interface', 'lattice', 'ready'] as const;
+export type LookId = (typeof LOOK_IDS)[number];
+export const SCREEN_CHOICES = ['auto', 'manta', 'nomad'] as const;
+export type ScreenChoice = (typeof SCREEN_CHOICES)[number];
+export const SHELF_KINDS = ['notes', 'docs', 'favourites', 'starred'] as const;
+export type ShelfKind = (typeof SHELF_KINDS)[number];
+export const DEFAULT_SHELVES: ShelfKind[] = ['notes', 'docs', 'favourites'];
 
 // Plain text symbols only: emoji-style ones (♥ ✂ ✉) render as filled grey blobs on the Manta.
 export const DOCK_GLYPHS = ['✎', '▤', '▦', '☑', '★', '☆', '♡', '#', '◆', '◇', '●', '○', '▲', '✦', '☰', '⌂'];
@@ -271,7 +277,7 @@ export const DEFAULT_HOME: HomeConfig = {
   screen: 'auto',
   setupDone: false,
   labels: true,
-  shelves: ['notes', 'docs', 'favourites'],
+  shelves: DEFAULT_SHELVES,
   // A few things every Supernote has, then empty slots the user fills in Settings.
   dock: [
     {kind: 'create', label: 'New note', glyph: '+', icon: 'newnote', folder: '/storage/emulated/0/Note'},
@@ -392,7 +398,20 @@ function applyLogSetting(cfg: DashboardConfig): void {
   } catch {}
 }
 
-export async function loadConfig(): Promise<DashboardConfig> {
+// The settings, held once in memory for the whole plugin: the home screen, settings and the toolbar
+// buttons all run in one JS runtime, so after the first read every load is instant and always sees the
+// latest change, and leaving settings never has to wait for a save to reach the file.
+let cached: DashboardConfig | null = null;
+let loading: Promise<DashboardConfig> | null = null;
+
+export function loadConfig(): Promise<DashboardConfig> {
+  if (cached) return Promise.resolve(cached);
+  if (!loading) loading = readConfig().then(c => (cached = c)).finally(() => (loading = null));
+  return loading;
+}
+
+/** Read the settings file (or its backup); on a true first open, an existing SuperHub's settings. */
+async function readConfig(): Promise<DashboardConfig> {
   let text = await readJson(CONFIG_PATH);
   try {
     if (text) JSON.parse(text);
@@ -401,56 +420,72 @@ export async function loadConfig(): Promise<DashboardConfig> {
   }
   if (!text) text = await readJson(BACKUP_PATH);
   // First open: start from an existing SuperHub's settings (buttons, favourites, clips...) when there is one,
-  // in the look that SuperHub had. The look gallery still opens, so the choice can be changed.
-  let from: string | null = null;
-  const neverSaved = !text && !(await fileExists(CONFIG_PATH)) && !(await fileExists(BACKUP_PATH));
-  if (neverSaved)
-    for (const [dir, look] of [['SuperHub', 'pencil'], ['SuperHub-v2', 'minimal'], ['SuperHub-v3', 'gamer']] as const) {
-      const old = await readJson(`/storage/emulated/0/MyStyle/Plugins/${dir}/config.json`);
-      if (old) {
-        try {
-          const raw = JSON.parse(old);
-          if (raw?.home) {
-            raw.home = {...raw.home, look, setupDone: false};
-            text = JSON.stringify(raw);
-            from = dir;
-            break;
-          }
-        } catch {}
-      }
+  // in the look that SuperHub had. The look gallery still opens, so the choice can be changed. Only when
+  // SuperHubOne has never saved anything: a file that exists but can't be read is never replaced.
+  let from = false;
+  if (!text && !(await fileExists(CONFIG_PATH)) && !(await fileExists(BACKUP_PATH))) {
+    const olds = await Promise.all(OLD_HUBS.map(([dir]) => readJson(`/storage/emulated/0/MyStyle/Plugins/${dir}/config.json`)));
+    for (let i = 0; i < OLD_HUBS.length && !from; i++) {
+      try {
+        const raw = olds[i] ? JSON.parse(olds[i] as string) : null;
+        if (raw?.home) {
+          raw.home = {...raw.home, v: HOME_VERSION, look: OLD_HUBS[i][1], setupDone: false};
+          text = JSON.stringify(raw);
+          from = true;
+        }
+      } catch {}
     }
+  }
   let cfg = DEFAULT_CONFIG;
   if (text) {
     try {
       const raw = JSON.parse(text);
       cfg = normalize(raw);
-      // First open after the Home layout arrived: keep the old page as a profile
-      // (Save/load config can bring it back), then switch to Home.
+      // A SuperDashboard page from before the Home layout: keep it as a profile, then switch to Home.
       if (!raw?.home) {
         try {
           await saveProfile('Before Home layout', cfg);
         } catch {}
         cfg = {...cfg, home: DEFAULT_HOME, theme: 'underline', layout: {columns: 2, vmode: 'masonry'}, textScale: 'M', zones: HOME_ZONES};
-        await saveConfig(cfg);
+        from = true;
       }
     } catch {}
   }
-  if (from) await saveConfig(cfg);
+  if (from) saveConfig(cfg);
   applyLogSetting(cfg);
   return cfg;
 }
 
-/** Persist config to disk. Returns true on success. */
-export async function saveConfig(cfg: DashboardConfig): Promise<boolean> {
-  try {
-    const json = JSON.stringify(cfg, null, 2);
-    await DashboardNative.writeFile(CONFIG_PATH, json);
-    DashboardNative.writeFile(BACKUP_PATH, json).catch(() => {});
-    applyLogSetting(cfg);
-    return true;
-  } catch {
-    return false;
+/** The older SuperHubs whose settings a first open can start from, and the look each one was. */
+const OLD_HUBS: [string, LookId][] = [['SuperHub', 'pencil'], ['SuperHub-v2', 'minimal'], ['SuperHub-v3', 'gamer']];
+
+// Saving: memory is updated at once; the file is written in the background, and a burst of changes
+// (taps in settings) is written once, newest version only.
+let pending: DashboardConfig | null = null;
+let writing: Promise<boolean> | null = null;
+
+async function writeOut(): Promise<boolean> {
+  let ok = true;
+  while (pending) {
+    const json = JSON.stringify(pending, null, 2);
+    pending = null;
+    try {
+      await DashboardNative.writeFile(CONFIG_PATH, json);
+      DashboardNative.writeFile(BACKUP_PATH, json).catch(() => {});
+    } catch {
+      ok = false;
+    }
   }
+  return ok;
+}
+
+/** Keep these settings (in memory now, on disk shortly). Resolves when the file is written. */
+export function saveConfig(cfg: DashboardConfig): Promise<boolean> {
+  cached = cfg;
+  pending = cfg;
+  applyLogSetting(cfg);
+  if (!writing) writing = writeOut().finally(() => (writing = null));
+  return writing;
 }
 
 /** Migrate/validate the layout. Accepts the new object shape AND the retired
@@ -529,9 +564,9 @@ function normalizeHome(h: any): HomeConfig {
   if (!h || typeof h !== 'object') return DEFAULT_HOME;
   const str = (v: any) => (typeof v === 'string' ? v : '');
   // Configs from before the icon grid get the new buttons; their other home settings are kept.
-  const src = (h.v === HOME_VERSION || h.v === 3) && Array.isArray(h.dock) ? h.dock : DEFAULT_HOME.dock;
+  const src = h.v === HOME_VERSION && Array.isArray(h.dock) ? h.dock : DEFAULT_HOME.dock;
   const dock: DockItem[] = src
-    .filter((d: any) => d && ['none', 'folder', 'note', 'app', 'block', 'today', 'create'].includes(d.kind))
+    .filter((d: any) => d && ['none', 'folder', 'note', 'app', 'block', 'today', 'newest', 'create'].includes(d.kind))
     .map((d: any) => ({...d, label: str(d.label), glyph: ({'♥': '♡', '✂': '◇', '✉': '☰'} as any)[str(d.glyph)] ?? (str(d.glyph) || '●')}))
     .slice(0, MAX_DOCK);
   while (dock.length < MAX_DOCK) dock.push({kind: 'none', label: '', glyph: '+'});
@@ -542,12 +577,12 @@ function normalizeHome(h: any): HomeConfig {
     recent: typeof h.recent === 'number' ? Math.max(0, Math.min(8, Math.round(h.recent))) : DEFAULT_HOME.recent,
     hour24: h.hour24 !== false,
     clockBold: h.clockBold === true,
-    look: LOOK_IDS.includes(h.look) ? h.look : 'minimal',
-    screen: ['auto', 'manta', 'nomad'].includes(h.screen) ? h.screen : 'auto',
+    look: (LOOK_IDS as readonly string[]).includes(h.look) ? h.look : 'minimal',
+    screen: (SCREEN_CHOICES as readonly string[]).includes(h.screen) ? h.screen : 'auto',
     setupDone: h.setupDone === true,
     labels: h.labels !== false,
     // always three shelves; each shows notes, docs, favourites or starred pages
-    shelves: [0, 1, 2].map(i => (Array.isArray(h.shelves) && ['notes', 'docs', 'favourites', 'starred'].includes(h.shelves[i]) ? h.shelves[i] : ['notes', 'docs', 'favourites'][i])),
+    shelves: DEFAULT_SHELVES.map((def, i) => (Array.isArray(h.shelves) && (SHELF_KINDS as readonly string[]).includes(h.shelves[i]) ? h.shelves[i] : def)),
   };
 }
 

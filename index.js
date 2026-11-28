@@ -18,7 +18,6 @@ import {detectUnderlineLabels} from './src/underline';
 import {pageIdAt} from './src/notepage';
 import {cacheDir} from './src/paths';
 import {DIGITAL_FONT, DSEG7_BOLD_B64} from './src/fonts/dseg7';
-import {LOOK_FONTS} from './src/fonts/looks';
 
 const {DashboardNative} = NativeModules;
 
@@ -43,8 +42,6 @@ PluginManager.init();
 // both the dashboard and the Settings preview. Best-effort: on failure the
 // Digital clock falls back to monospace.
 DashboardNative?.registerFontBase64?.(DSEG7_BOLD_B64, DIGITAL_FONT).catch(() => {});
-// The looks' own fonts (Orbit, Interface, Lattice, Ready), each registered under its file name.
-for (const [family, b64] of Object.entries(LOOK_FONTS)) DashboardNative?.registerFontBase64?.(b64, family).catch(() => {});
 
 // The bubble is a pure function of whether the plugin view is REALLY on screen,
 // and AppState is the OS-level truth for that. (measureInWindow only sees

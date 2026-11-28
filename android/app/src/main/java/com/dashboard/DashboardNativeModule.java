@@ -703,6 +703,24 @@ public class DashboardNativeModule extends ReactContextBaseJavaModule {
         }
     }
 
+    /** Register a font that registerFontBase64 already saved, without sending it again: resolves false
+     *  when there is no saved copy yet (the first start), so the caller sends the base64 once. */
+    @ReactMethod
+    public void registerCachedFont(String family, Promise promise) {
+        try {
+            java.io.File f = new java.io.File(getReactApplicationContext().getCacheDir(), "font_" + family + ".ttf");
+            if (!f.exists() || f.length() == 0) {
+                promise.resolve(false);
+                return;
+            }
+            android.graphics.Typeface tf = android.graphics.Typeface.createFromFile(f);
+            com.facebook.react.common.assets.ReactFontManager.getInstance().addCustomFont(family, tf);
+            promise.resolve(true);
+        } catch (Exception e) {
+            promise.resolve(false);
+        }
+    }
+
     /** Register a font shipped inside the JS bundle (base64) under a RN fontFamily.
      *  Used for the bundled DSEG7 7-segment face so the plugin stays fully offline:
      *  decode → write to cacheDir → Typeface.createFromFile → addCustomFont. */

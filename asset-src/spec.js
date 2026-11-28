@@ -8,19 +8,26 @@ const FONT = {
   ox: 'Oxanium-SemiBold', rajM: 'Rajdhani-Medium', rajS: 'Rajdhani-SemiBold', press: 'PressStart2P-Regular',
 };
 const ten = f => Array.from({length: 10}, (_, i) => f(i));
+// the same button positions on both tablets, the names `labelDy` below each button's centre
+const same = (pos, labelDy) => ({manta: {pos, s: 1, labelDy}, nomad: {pos, s: 1, labelDy}});
+// recent pages: five across on the Manta, three larger ones on the Nomad
+const slots = (y, h5) => ({
+  manta: Array.from({length: 5}, (_, i) => ({x: 22 + i * 114, y, w: 96, h: h5})),
+  nomad: Array.from({length: 3}, (_, i) => { const h = h5 + 22, w = Math.round(h * 0.75); return {x: 100 + i * 200 - w / 2, y, w, h}; }),
+});
 
 const SPEC = {
   orbit: {
     name: 'Orbit', bg: '#f6f6f6', ink: '#1b1c1e',
     ctrls: [['gear', 28, 28], ['refresh', 534, 28], ['fold', 568, 28]],
     buttons: {
-      pos: ten(i => [60 + (i % 5) * 120, 340 + ((i / 5) | 0) * 140]),
-      icon: 34, iconDy: 0, empty: {size: 30, color: '#9a9a9a'},
-      label: {dy: 60, font: FONT.monoM, size: 12, color: '#1b1c1e', ls: 1.5, upper: true},
+      ...same(ten(i => [60 + (i % 5) * 120, 340 + ((i / 5) | 0) * 140]), 60),
+      icon: 34, iconDy: 0, empty: {font: FONT.monoR, size: 30, color: '#9a9a9a'},
+      label: { font: FONT.monoM, size: 12, color: '#1b1c1e', ls: 1.5, upper: true},
     },
     recent: {
       header: {text: 'RECENT', x: 22, y: 606, font: FONT.monoM, size: 11, ls: 3, color: '#1b1c1e', line: {x1: 82, x2: 578, y: 602, w: 0.6, color: '#1b1c1e'}},
-      y: 620, h5: 118, frame: 'brackets',
+      slots: slots(620, 118), frame: 'brackets',
       title: {font: FONT.chakM, size: 13, dy: 18, color: '#1b1c1e'},
       sub: {font: FONT.monoR, size: 10, dy: 33, color: '#555555', upper: true, ls: 1},
     },
@@ -52,13 +59,13 @@ const SPEC = {
     name: 'Interface', bg: '#f2f3f3', ink: '#18191b',
     ctrls: [['gear', 28, 28], ['refresh', 534, 28], ['fold', 568, 28]],
     buttons: {
-      pos: ten(i => [60 + (i % 5) * 120, 345 + ((i / 5) | 0) * 150]),
-      icon: 40, iconDy: 3, empty: {size: 30, color: '#9a9a9a'},
-      label: {dy: 64, font: FONT.ox, size: 12, color: '#18191b', ls: 2, upper: true},
+      ...same(ten(i => [60 + (i % 5) * 120, 345 + ((i / 5) | 0) * 150]), 64),
+      icon: 40, iconDy: 3, empty: {font: FONT.monoR, size: 30, color: '#9a9a9a'},
+      label: { font: FONT.ox, size: 12, color: '#18191b', ls: 2, upper: true},
     },
     recent: {
       header: {text: 'RECENT >>', x: 22, y: 618, font: FONT.ox, size: 12, ls: 3, color: '#18191b', line: {x1: 110, x2: 578, y: 614, w: 0.6, color: '#8c8f93'}},
-      y: 632, h5: 112, frame: 'chamfer',
+      slots: slots(632, 112), frame: 'chamfer',
       title: {font: FONT.ox, size: 13, dy: 18, color: '#18191b'},
       sub: {font: FONT.monoR, size: 10, dy: 33, color: '#555555', upper: true, ls: 1},
     },
@@ -87,13 +94,13 @@ const SPEC = {
     name: 'Lattice', bg: '#ffffff', ink: '#000000',
     ctrls: [['gear', 28, 28], ['refresh', 534, 28], ['fold', 568, 28]],
     buttons: {
-      pos: ten(i => [(i < 5 ? 57 : 111) + (i % 5) * 108, 328 + ((i / 5) | 0) * 95]),
-      icon: 36, iconDy: -10, empty: {size: 30, color: '#9a9a9a'},
-      label: {dy: 29, font: FONT.rajS, size: 13, color: '#000000', ls: 1.5, upper: true},
+      ...same(ten(i => [(i < 5 ? 57 : 111) + (i % 5) * 108, 328 + ((i / 5) | 0) * 95]), 29),
+      icon: 36, iconDy: -10, empty: {font: FONT.monoR, size: 30, color: '#9a9a9a'},
+      label: { font: FONT.rajS, size: 13, color: '#000000', ls: 1.5, upper: true},
     },
     recent: {
       header: {text: 'RECENT', x: 42, y: 540, font: FONT.rajS, size: 14, ls: 4, color: '#000000', bullet: {x: 29, y: 535, r: 6}},
-      y: 556, h5: 150, frame: 'cut',
+      slots: slots(556, 150), frame: 'cut',
       title: {font: FONT.rajS, size: 14, dy: 19, color: '#000000'},
       sub: {font: FONT.rajM, size: 12, dy: 34, color: '#555555'},
     },
@@ -120,9 +127,9 @@ const SPEC = {
     name: 'Ready', bg: '#7a7a7a', ink: '#222222', screen: '#ececec', mid: '#6b6b6b',
     ctrls: [['gear', 46, 66], ['refresh', 518, 66], ['fold', 552, 66]],
     buttons: {
-      manta: {pos: ten(i => [78 + (i % 5) * 111, 370 + ((i / 5) | 0) * 92]), s: 0.78},
-      nomad: {pos: ten(i => [78 + (i % 5) * 111, 316 + ((i / 5) | 0) * 122]), s: 1},
-      box: 72, icon: 48, iconDy: -6, empty: {size: 26, color: '#6b6b6b'},
+      manta: {pos: ten(i => [78 + (i % 5) * 111, 370 + ((i / 5) | 0) * 92]), s: 0.78, labelDy: (72 * 0.78) / 2 + 12 + 6 * 0.78},
+      nomad: {pos: ten(i => [78 + (i % 5) * 111, 316 + ((i / 5) | 0) * 122]), s: 1, labelDy: 72 / 2 + 12 + 6},
+      box: 72, icon: 48, iconDy: -6, empty: {font: FONT.press, size: 26, color: '#6b6b6b'},
       label: {font: FONT.press, size: 9, color: '#222222', upper: true},
     },
     recent: {x: 44, y: 546, rowH: 22, frame: 'list'},
@@ -144,5 +151,14 @@ const SPEC = {
       battery: {type: 'blocks', x: 405, y: 177, w: 11, h: 16, step: 14},
     },
   },
+};
+// Ready's block digits (5 x 7 cells per character)
+SPEC._digits = {
+  '0': ['01110', '10001', '10011', '10101', '11001', '10001', '01110'], '1': ['00100', '01100', '00100', '00100', '00100', '00100', '01110'],
+  '2': ['01110', '10001', '00001', '00010', '00100', '01000', '11111'], '3': ['11110', '00001', '00001', '01110', '00001', '00001', '11110'],
+  '4': ['00010', '00110', '01010', '10010', '11111', '00010', '00010'], '5': ['11111', '10000', '11110', '00001', '00001', '10001', '01110'],
+  '6': ['00110', '01000', '10000', '11110', '10001', '10001', '01110'], '7': ['11111', '00001', '00010', '00100', '01000', '01000', '01000'],
+  '8': ['01110', '10001', '10001', '01110', '10001', '10001', '01110'], '9': ['01110', '10001', '10001', '01111', '00001', '00010', '01100'],
+  ':': ['0', '0', '1', '0', '1', '0', '0'],
 };
 if (typeof module !== 'undefined') module.exports = {SPEC, FONT};

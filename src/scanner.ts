@@ -502,9 +502,18 @@ function recentLog(m: string): void {
  *  A safe stand-in for /Recent/Recent.txt (recently OPENED), which the Chauvet
  *  firmware blocks even with FILE:READ granted. Uses the same bounded listDir walk
  *  as the scanner (listDir works on the in-scope /Note and /Document trees). */
+let recentWalk: Promise<string[]> | null = null;
+
+/** The most recently modified notes and documents. Two callers at once (the Bookshelf's notes and
+ *  docs shelves) share one walk instead of running two. */
 export async function recentModifiedFiles(limit: number): Promise<string[]> {
+  if (recentCache && Date.now() - recentCache.at < RECENT_TTL) return recentCache.files.slice(0, limit);
+  if (!recentWalk) recentWalk = walkRecentFiles().finally(() => (recentWalk = null));
+  return (await recentWalk).slice(0, limit);
+}
+
+async function walkRecentFiles(): Promise<string[]> {
   const now = Date.now();
-  if (recentCache && now - recentCache.at < RECENT_TTL) return recentCache.files.slice(0, limit);
   const out: {path: string; mtime: number}[] = [];
   await walkRecent(RECENT_ROOTS, SKIP_DIR, 400, out);
   // Mounted SD cards too (whole card, minus its system folders), on their own
@@ -553,7 +562,7 @@ export async function recentModifiedFiles(limit: number): Promise<string[]> {
   recentLog('top: ' + out.slice(0, 5).map(f => `${basename(f.path)} ${Math.round((now - f.mtime) / 60000)}min`).join(' | '));
   const files = out.map(f => f.path);
   recentCache = {at: now, files};
-  return files.slice(0, limit);
+  return files;
 }
 
 // ---- Our own "seen open" history (files open behind the dashboard) ----------

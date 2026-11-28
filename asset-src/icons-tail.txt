@@ -12,3 +12,9 @@ export function lookIcon(look: LookId, name?: string): any {
   const set = ICONSETS[look] ?? {};
   return set[name] ?? (ALIAS[name] ? set[ALIAS[name]] : undefined);
 }
+
+/** A button's picture: the user's own file (its path starts with /) or the look's built-in icon. */
+export function buttonPicture(look: LookId, icon?: string): {src: any; own: boolean} {
+  const own = !!icon?.startsWith('/');
+  return {src: own ? {uri: 'file://' + icon} : lookIcon(look, icon), own};
+}

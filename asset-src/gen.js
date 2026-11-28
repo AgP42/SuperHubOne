@@ -32,7 +32,7 @@ const STATIC = {
     S.ctrls.forEach(([k, x, y]) => ctrl(c, k === 'fold' ? 'chev' : k, x, y, ink, 1.2));
     ringTicks(c, D.dial.cx, D.dial.cy, D.dial.r, ink);
     if (M) line(c, 290, 88, 575, 88, ink, 0.6); else line(c, 300, 180, 575, 180, ink, 0.6);
-    S.buttons.pos.forEach(([cx, cy]) => {
+    S.buttons.manta.pos.forEach(([cx, cy]) => {
       const r = 36; c.strokeStyle = ink; c.lineWidth = 1; c.beginPath(); c.arc(cx, cy, r, 0, 7); c.stroke();
       for (let k = 0; k < 4; k++) { const a = (k * Math.PI) / 2; line(c, cx + Math.cos(a) * (r + 3), cy + Math.sin(a) * (r + 3), cx + Math.cos(a) * (r + 8), cy + Math.sin(a) * (r + 8), ink, 1); }
       c.lineWidth = 2.6; c.strokeStyle = ink; c.beginPath(); c.arc(cx, cy, r, -Math.PI * 0.78, -Math.PI * 0.56); c.stroke();
@@ -52,7 +52,7 @@ const STATIC = {
       txt(c, 'WEEK', 400, 100, fnt('IBMPlexMono-Medium', 11), '#555', 'left', 3);
       txt(c, 'POWER', 400, 182, fnt('IBMPlexMono-Medium', 11), '#555', 'left', 3);
     }
-    S.buttons.pos.forEach(([cx, cy], i) => {
+    S.buttons.manta.pos.forEach(([cx, cy], i) => {
       const w = 88, x = cx - w / 2, y = cy - w / 2;
       poly(c, cham(x, y, w, w, 14), true); c.fillStyle = '#f7f8f8'; c.fill(); c.lineWidth = 1.1; c.strokeStyle = ink; c.stroke();
       txt(c, String(i + 1).padStart(2, '0'), x + 9, y + 17, fnt('IBMPlexMono-Medium', 10), '#555');
@@ -64,7 +64,7 @@ const STATIC = {
     S.ctrls.forEach(([k, x, y]) => { poly(c, hexPts(x, y, 15), true); c.strokeStyle = ink; c.lineWidth = 1; c.stroke(); ctrl(c, k === 'fold' ? 'chev' : k, x, y, ink, 1.2); });
     const shape = pts => { poly(c, pts, true); c.fillStyle = '#ffffff'; c.fill(); c.strokeStyle = ink; c.lineWidth = 1.8; c.lineJoin = 'miter'; c.stroke(); };
     shape([60, 58, 540, 58, 578, 145, 540, 232, 60, 232, 22, 145]);
-    S.buttons.pos.forEach(([cx, cy]) => shape(hexPts(cx, cy, 58)));
+    S.buttons.manta.pos.forEach(([cx, cy]) => shape(hexPts(cx, cy, 58)));
   },
   ready(c, M) {
     const S = SPEC.ready, fg = S.ink, mid = S.mid, P = 'PressStart2P-Regular';

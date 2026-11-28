@@ -15,15 +15,15 @@ import {
   listProfiles,
   loadConfig,
   loadProfile,
-  MAX_DOCK,
   saveConfig,
   saveProfile,
   TextScale,
 } from './config';
-import {DockPicture, SHELF_TITLES, USER_ICON_DIR} from './home';
-import {ICONSETS, lookIcon} from './looks/icons';
-import {SLOT_NAMES} from './console';
+import {DockPicture, OPENABLE, SHELF_TITLES, USER_ICON_DIR} from './home';
+import {ICONSETS} from './looks/icons';
 import {detectedNomad, lookInfo, LOOKS, nomadLayout, PREVIEWS} from './looks';
+import {buttonPicture} from './looks/icons';
+import {SHELF_KINDS} from './config';
 import type {LookId, ScreenChoice} from './config';
 import {leavePlugin} from './bubble';
 import {setRoute} from './route';
@@ -131,6 +131,8 @@ function describe(d: DockItem): string {
       return 'App: ' + (d.appLabel || d.component.split('/')[0]);
     case 'today':
       return "Today's notebook in " + short(d.root);
+    case 'newest':
+      return 'Newest file in ' + short(d.root);
     case 'block':
       return 'SuperHubOne page: ' + (PAGES.find(p => p.v === d.block)?.label ?? d.block);
     case 'create':
@@ -150,7 +152,6 @@ async function listDirSorted(d: string): Promise<any[]> {
     return [];
   }
 }
-const OPENABLE = /\.(note|pdf|epub|cbz|fb2|xps|txt|doc|docx)$/i;
 
 /** Pick a folder (mode 'folder') or a file (mode 'file'). One tap on a file picks it. */
 export function PathPicker({mode, start, onPick, onClose}: {mode: 'folder' | 'file'; start?: string; onPick: (path: string) => void; onClose: () => void}) {
@@ -303,7 +304,7 @@ function Backups({cfg, onLoad, onClose}: {cfg: DashboardConfig; onLoad: (c: Dash
 }
 
 // ---- one home button ---------------------------------------------------------------
-type Picker = {kind: 'folder' | 'file' | 'today' | 'create' | 'createdoc' | 'app' | 'favourite-file' | 'favourite-folder' | 'scan-folder'} | {kind: 'backups'} | null;
+type Picker = {kind: 'folder' | 'file' | 'today' | 'newest' | 'create' | 'createdoc' | 'app' | 'favourite-file' | 'favourite-folder' | 'scan-folder'} | {kind: 'backups'} | null;
 
 function NameField({value, onSave}: {value: string; onSave: (v: string) => void}) {
   const [t, setT] = useState(value);
@@ -344,14 +345,15 @@ function ButtonEditor({i, d, n, setItem, swap, clear, openPicker, userIcons, loo
   const [pages, setPages] = useState(false);
   const [pics, setPics] = useState(false);
   const base = {label: d.label, glyph: d.glyph, icon: d.icon};
-  const gamer = look === 'gamer';
+  const names = lookInfo(look).slotNames;
+  const gamer = !!names; // a console: named buttons, no pictures
   const icons = [...Object.keys(ICONSETS[look] ?? {}).sort(), ...userIcons];
   return (
     <View style={[st.card, {borderColor: INK}]}>
       <View style={{flexDirection: 'row', alignItems: 'center', marginBottom: 6}}>
         {!gamer && <LookPicture look={look} d={d} size={110} />}
         <View style={{flex: 1, marginLeft: gamer ? 0 : 16}}>
-          <Text style={{fontSize: T.h, fontWeight: '700', color: INK}}>{gamer ? SLOT_NAMES[i] ?? `Button ${i + 1}` : `Button ${i + 1}`}</Text>
+          <Text style={{fontSize: T.h, fontWeight: '700', color: INK}}>{names?.[i] ?? `Button ${i + 1}`}</Text>
           <Text style={{fontSize: T.small, color: GREY, marginTop: 4}}>{describe(d)}</Text>
         </View>
       </View>
@@ -366,6 +368,7 @@ function ButtonEditor({i, d, n, setItem, swap, clear, openPicker, userIcons, loo
         <Btn label="App" on={d.kind === 'app'} onPress={() => openPicker({kind: 'app'})} />
         <Btn label="SuperHubOne page" on={d.kind === 'block' || pages} onPress={() => setPages(p => !p)} />
         <Btn label="Today's notebook" on={d.kind === 'today'} onPress={() => openPicker({kind: 'today'})} />
+        <Btn label="Newest file in a folder" on={d.kind === 'newest'} onPress={() => openPicker({kind: 'newest'})} />
         <Btn label="New note" on={d.kind === 'create' && !d.doc} onPress={() => openPicker({kind: 'create'})} />
         <Btn label="New typed document" on={d.kind === 'create' && !!d.doc} onPress={() => openPicker({kind: 'createdoc'})} />
       </View>
@@ -414,6 +417,11 @@ function ButtonEditor({i, d, n, setItem, swap, clear, openPicker, userIcons, loo
           {new Date().toISOString().slice(0, 10)}.note. Handy for a planner or journal with one notebook per day.
         </Text>
       )}
+      {d.kind === 'newest' && (
+        <Text style={st.p}>
+          Opens whichever file in {short(d.root)} arrived or changed most recently, whatever it is called: a note, PDF, EPUB or any other document the Supernote opens. Handy when another app drops a new file there every day. Notes open where you left off, documents on page 1.
+        </Text>
+      )}
 
       {!gamer && <>
       <Text style={st.label}>Picture</Text>
@@ -453,7 +461,7 @@ function ButtonEditor({i, d, n, setItem, swap, clear, openPicker, userIcons, loo
       <Text style={[st.p, {marginBottom: 6}]}>{gamer ? 'Swaps with whatever that button opens now.' : '1–5 top row, 6–10 bottom row. Choosing a place swaps with the button there.'}</Text>
       <View style={st.row}>
         {Array.from({length: n}).map((_, k) => (
-          <Btn key={k} label={gamer ? SLOT_NAMES[k] ?? String(k + 1) : String(k + 1)} on={k === i} onPress={() => swap(k)} />
+          <Btn key={k} label={names?.[k] ?? String(k + 1)} on={k === i} onPress={() => swap(k)} />
         ))}
       </View>
 
@@ -511,8 +519,7 @@ function NewNoteOptions({d, setItem}: {d: Extract<DockItem, {kind: 'create'}>; s
 /** Pencil sketch and Minimal draw their own; the drawn looks show their icon on white in a thin frame. */
 function LookPicture({look, d, size}: {look: LookId; d: DockItem; size: number}) {
   if (look === 'pencil' || look === 'minimal') return <DockPicture d={d} size={size} look={look} />;
-  const own = d.icon?.startsWith('/');
-  const src = own ? {uri: 'file://' + d.icon} : lookIcon(look, d.icon);
+  const {src, own} = buttonPicture(look, d.icon);
   return (
     <View style={{width: size, height: size, borderRadius: 14, borderWidth: 1.5, borderColor: '#c8c8c8', alignItems: 'center', justifyContent: 'center', backgroundColor: '#ffffff', overflow: 'hidden'}}>
       {src ? (
@@ -593,19 +600,19 @@ export function HubSettings(): React.JSX.Element {
     DashboardNative?.writeFile?.(`${USER_ICON_DIR}/README.txt`, 'Put your own SuperHubOne icons here: square PNG or JPG files. They appear in SuperHubOne settings under Picture.\n').catch(() => {});
   }, []);
 
-  // the last save, so leaving settings can wait for it (the home screen re-reads the file)
-  const saving = useRef<Promise<unknown>>(Promise.resolve());
+  // The settings live in memory (config.ts), so a change is seen at once by the home screen and the
+  // file is written in the background; leaving settings needs no waiting.
+  const latest = useRef<DashboardConfig | null>(null);
+  latest.current = cfg;
   const update = (fn: (c: DashboardConfig) => void) => {
-    setCfg(prev => {
-      if (!prev) return prev;
-      const next: DashboardConfig = JSON.parse(JSON.stringify(prev));
-      fn(next);
-      const before = saving.current;
-      saving.current = before.then(() => saveConfig(next)).catch(() => {});
-      return next;
-    });
+    if (!latest.current) return;
+    const next: DashboardConfig = JSON.parse(JSON.stringify(latest.current));
+    fn(next);
+    latest.current = next;
+    setCfg(next);
+    saveConfig(next);
   };
-  const done = () => void saving.current.then(() => setRoute('dashboard'));
+  const done = () => setRoute('dashboard');
   if (!cfg) return <View style={{flex: 1, backgroundColor: '#fff'}}><Text style={[st.p, {margin: 30}]}>loading…</Text></View>;
 
   const home = cfg.home;
@@ -674,7 +681,7 @@ export function HubSettings(): React.JSX.Element {
                       }}
                       style={{width: '50%', paddingHorizontal: 9, marginBottom: 26}}>
                       <View style={{borderRadius: 18, borderWidth: cur ? 3 : 1.5, borderColor: cur ? INK : '#c8c8c8', padding: 8, backgroundColor: '#ffffff'}}>
-                        <Image source={PREVIEWS[l.id][dev]} style={{width: '100%', aspectRatio: 3 / 4, borderRadius: 10}} resizeMode="cover" fadeDuration={0} />
+                        <Image source={PREVIEWS[l.id][dev]} style={{width: '100%', aspectRatio: 3 / 4, borderRadius: 10}} resizeMode="cover" resizeMethod="resize" fadeDuration={0} />
                       </View>
                       <View style={{flexDirection: 'row', alignItems: 'center', marginTop: 10}}>
                         <Text style={{fontSize: T.h, fontWeight: '700', color: INK, flex: 1}} numberOfLines={1}>
@@ -695,14 +702,14 @@ export function HubSettings(): React.JSX.Element {
   }
 
   // ---------------------------------------------------------------- step 3: the look's own settings
-  const gamer = look === 'gamer';
-  const classic = look === 'pencil' || look === 'minimal';
-  const nSlots = gamer ? 9 : MAX_DOCK;
-  const dock = home.dock.slice(0, nSlots);
+  const info = lookInfo(look);
+  const gamer = info.renderer === 'console';
+  const classic = info.renderer === 'classic';
+  const dock = home.dock.slice(0, info.slots);
+  const hidden = home.dock.map((d, k) => ({d, k})).filter(({d, k}) => k >= info.slots && d.kind !== 'none');
   const cur = dock[Math.min(sel, dock.length - 1)];
   const setItem = (k: number, d: DockItem) => update(c => void (c.home.dock[k] = d));
   const base = cur ? {label: cur.label, glyph: cur.glyph, icon: cur.icon} : {label: '', glyph: '+'};
-  const info = lookInfo(look);
 
   const zoneIndex = (type: string) => cfg.zones.findIndex(z => z.type === type);
   const favPaths: string[] = ((cfg.zones[zoneIndex('favourites')] as any)?.paths ?? []) as string[];
@@ -756,6 +763,7 @@ export function HubSettings(): React.JSX.Element {
           else if (picker.kind === 'create')
             setItem(sel, {...base, kind: 'create', folder: p, template: cur.kind === 'create' ? cur.template : undefined, recognition: cur.kind === 'create' ? cur.recognition : undefined, label: cur.label || 'New note'});
           else if (picker.kind === 'today') setItem(sel, {...base, kind: 'today', root: p, label: cur.label || baseName(p)});
+          else if (picker.kind === 'newest') setItem(sel, {...base, kind: 'newest', root: p, label: cur.label || baseName(p)});
           else if (picker.kind === 'favourite-file' || picker.kind === 'favourite-folder') editZone('favourites', z => void (!(z.paths ??= []).includes(p) && z.paths.push(p)));
           else if (picker.kind === 'scan-folder') setScanFolders(f => void (!f.includes(p) && f.push(p)));
           close();
@@ -771,7 +779,7 @@ export function HubSettings(): React.JSX.Element {
       <ScrollView ref={scroller} style={{flex: 1}} contentContainerStyle={{padding: 22}} keyboardShouldPersistTaps="handled">
         {/* the look in use, with a way back to the gallery */}
         <View style={[st.card, {flexDirection: 'row', alignItems: 'center', borderColor: INK}]}>
-          <Image source={PREVIEWS[look][nomad ? 'nomad' : 'manta']} style={{width: 150, height: 200, borderRadius: 10, borderWidth: 1, borderColor: '#c8c8c8'}} resizeMode="cover" fadeDuration={0} />
+          <Image source={PREVIEWS[look][nomad ? 'nomad' : 'manta']} style={{width: 150, height: 200, borderRadius: 10, borderWidth: 1, borderColor: '#c8c8c8'}} resizeMode="cover" resizeMethod="resize" fadeDuration={0} />
           <View style={{flex: 1, marginLeft: 22}}>
             <Text style={{fontSize: 15, letterSpacing: 2, color: GREY}}>LOOK</Text>
             <Text style={{fontSize: T.title, fontWeight: '700', color: INK, marginBottom: 6}}>{info.name}</Text>
@@ -797,7 +805,7 @@ export function HubSettings(): React.JSX.Element {
                 key={k}
                 onPress={() => setSel(k)}
                 style={{width: gamer ? '33.33%' : '20%', alignItems: 'center', paddingVertical: gamer ? 14 : 10, borderWidth: k === sel ? 3 : 0, borderColor: INK, borderRadius: 14}}>
-                {gamer ? <Text style={{fontSize: 15, color: GREY}} numberOfLines={1}>{SLOT_NAMES[k]}</Text> : <LookPicture look={look} d={d} size={96} />}
+                {info.slotNames ? <Text style={{fontSize: 15, color: GREY}} numberOfLines={1}>{info.slotNames[k]}</Text> : <LookPicture look={look} d={d} size={96} />}
                 <Text style={{fontSize: gamer ? 19 : 17, fontWeight: '600', color: d.label ? INK : '#999999', marginTop: 4}} numberOfLines={1}>
                   {d.label || 'Empty'}
                 </Text>
@@ -806,12 +814,12 @@ export function HubSettings(): React.JSX.Element {
           </View>
         </Card>
 
-        {gamer && home.dock[9] && home.dock[9].kind !== 'none' && (
+        {hidden.length > 0 && (
           <View style={[st.card, {borderColor: INK}]}>
-            <Text style={st.h}>Your tenth button</Text>
+            <Text style={st.h}>{hidden.length === 1 ? 'A button this look doesn’t show' : 'Buttons this look doesn’t show'}</Text>
             <Text style={st.p}>
-              Gamer has nine buttons, so “{home.dock[9].label || 'Button 10'}” isn’t on the console. It comes back when you switch to another look.
-              {dock.some(d => d.kind === 'none') ? ' Or move it into an empty console button now:' : ' Empty one of the nine to make room for it.'}
+              {info.name} has {info.slots} buttons, so {hidden.map(({d, k}) => `“${d.label || `Button ${k + 1}`}”`).join(' and ')} {hidden.length === 1 ? 'isn’t' : 'aren’t'} on its home screen. They come back when you switch to another look.
+              {dock.some(d => d.kind === 'none') ? ' Or move one into an empty button now:' : ' Empty a button to make room.'}
             </Text>
             {dock.some(d => d.kind === 'none') && (
               <View style={st.row}>
@@ -819,8 +827,9 @@ export function HubSettings(): React.JSX.Element {
                   label="Move it to an empty button"
                   onPress={() =>
                     update(c => {
-                      const k = c.home.dock.slice(0, 9).findIndex(d => d.kind === 'none');
-                      if (k >= 0) [c.home.dock[k], c.home.dock[9]] = [c.home.dock[9], c.home.dock[k]];
+                      const k = c.home.dock.slice(0, info.slots).findIndex(d => d.kind === 'none');
+                      const from = hidden[0].k;
+                      if (k >= 0) [c.home.dock[k], c.home.dock[from]] = [c.home.dock[from], c.home.dock[k]];
                     })
                   }
                 />
@@ -852,10 +861,10 @@ export function HubSettings(): React.JSX.Element {
 
         <Card title="Clock" note={classic ? undefined : 'Digits in this look’s own typeface.'}>
           <Choice options={[{v: '24', label: '24-hour'}, {v: '12', label: '12-hour'}]} value={home.hour24 ? '24' : '12'} onChange={v => update(c => void (c.home.hour24 = v === '24'))} />
-          {classic && (
+          {info.clockWeight && (
             <Choice options={[{v: 'bold', label: 'Bold digits'}, {v: 'thin', label: 'Thin digits'}]} value={home.clockBold ? 'bold' : 'thin'} onChange={v => update(c => void (c.home.clockBold = v === 'bold'))} />
           )}
-          {(look === 'minimal' || (!classic && !gamer && !nomad)) && (
+          {info.calendar[nomad ? 'nomad' : 'manta'] && (
             <Text style={[st.p, {marginTop: 6, marginBottom: 0}]}>
               This month’s calendar sits beside the clock. If a button opens a folder of dated notebooks (Today’s notebook), tapping a date opens that day’s notebook.
             </Text>
@@ -863,11 +872,9 @@ export function HubSettings(): React.JSX.Element {
         </Card>
 
         {gamer ? (
-          <>
-            <Card title="Button names" note="Show each console button’s name beside it, or just the buttons.">
-              <Choice options={[{v: 'on', label: 'Show names'}, {v: 'off', label: 'Buttons only'}]} value={home.labels === false ? 'off' : 'on'} onChange={v => update(c => void (c.home.labels = v === 'on'))} />
-            </Card>
-          </>
+          <Card title="Button names" note="Show each console button’s name beside it, or just the buttons.">
+            <Choice options={[{v: 'on', label: 'Show names'}, {v: 'off', label: 'Buttons only'}]} value={home.labels === false ? 'off' : 'on'} onChange={v => update(c => void (c.home.labels = v === 'on'))} />
+          </Card>
         ) : classic ? (
           <Card title="Recent pages" note="How many of your most recent notes and documents to show at the bottom of the home screen.">
             <Choice options={[0, 3, 4, 5].map(k => ({v: String(k), label: k ? String(k) : 'None'}))} value={String(home.recent)} onChange={v => update(c => void (c.home.recent = Number(v)))} />
@@ -908,11 +915,11 @@ export function HubSettings(): React.JSX.Element {
                 <View key={k}>
                   <Text style={st.label}>Shelf {k + 1}</Text>
                   <Choice
-                    options={(['notes', 'docs', 'favourites', 'starred'] as const).map(v => ({v, label: SHELF_TITLES[v]}))}
-                    value={(home.shelves ?? ['notes', 'docs', 'favourites'])[k] as any}
+                    options={SHELF_KINDS.map(v => ({v, label: SHELF_TITLES[v]}))}
+                    value={home.shelves[k]}
                     onChange={v =>
                       update(c => {
-                        const sh = (c.home.shelves ?? ['notes', 'docs', 'favourites']).slice(0, 3);
+                        const sh = c.home.shelves.slice(0, 3);
                         sh[k] = v;
                         c.home.shelves = sh;
                       })
