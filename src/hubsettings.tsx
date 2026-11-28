@@ -5,7 +5,7 @@
  * Large type and big tap targets throughout.
  */
 import React, {useEffect, useRef, useState} from 'react';
-import {Image, NativeModules, ScrollView, Text, TextInput, TouchableOpacity, View} from 'react-native';
+import {Image, NativeModules, ScrollView, Text, TextInput, TouchableOpacity, useWindowDimensions, View} from 'react-native';
 
 import {
   DashboardConfig,
@@ -589,6 +589,7 @@ export function HubSettings(): React.JSX.Element {
   const [picker, setPicker] = useState<Picker>(null);
   const [userIcons, setUserIcons] = useState<string[]>([]);
   const [more, setMore] = useState(false);
+  const {width: screenW} = useWindowDimensions();
   const scroller = useRef<ScrollView | null>(null);
   useEffect(() => {
     loadConfig().then(c => {
@@ -653,6 +654,10 @@ export function HubSettings(): React.JSX.Element {
   // ---------------------------------------------------------------- step 2: the look gallery
   if (step === 'gallery') {
     const dev = nomad ? 'nomad' : 'manta';
+    // two previews a row, sized in device units from the screen width (a percentage width lets the
+    // picture keep its own, much larger size): page padding 22, card gaps 9, card padding 8 + border 3
+    const colW = (screenW - 44) / 2;
+    const picW = Math.floor(colW - 18 - 16 - 6);
     const families = ['Classic', 'Futuristic', 'Retro'];
     return (
       <View style={{flex: 1, backgroundColor: '#ffffff'}}>
@@ -664,7 +669,7 @@ export function HubSettings(): React.JSX.Element {
           {families.map(fam => (
             <View key={fam}>
               <Text style={{fontSize: 16, fontWeight: '700', letterSpacing: 3, color: GREY, marginTop: 14, marginBottom: 12}}>{fam.toUpperCase()}</Text>
-              <View style={{flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -9}}>
+              <View style={{flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -9, width: screenW - 44 + 18}}>
                 {LOOKS.filter(l => l.family === fam).map(l => {
                   const cur = l.id === look && home.setupDone;
                   return (
@@ -679,9 +684,9 @@ export function HubSettings(): React.JSX.Element {
                         setSel(0);
                         go('look');
                       }}
-                      style={{width: '50%', paddingHorizontal: 9, marginBottom: 26}}>
-                      <View style={{borderRadius: 18, borderWidth: cur ? 3 : 1.5, borderColor: cur ? INK : '#c8c8c8', padding: 8, backgroundColor: '#ffffff'}}>
-                        <Image source={PREVIEWS[l.id][dev]} style={{width: '100%', aspectRatio: 3 / 4, borderRadius: 10}} resizeMode="cover" resizeMethod="resize" fadeDuration={0} />
+                      style={{width: colW, paddingHorizontal: 9, marginBottom: 26}}>
+                      <View style={{alignSelf: 'flex-start', borderRadius: 18, borderWidth: cur ? 3 : 1.5, borderColor: cur ? INK : '#c8c8c8', padding: 8, backgroundColor: '#ffffff'}}>
+                        <Image source={PREVIEWS[l.id][dev]} style={{width: picW, height: Math.round((picW * 4) / 3), borderRadius: 10}} resizeMode="stretch" resizeMethod="resize" fadeDuration={0} />
                       </View>
                       <View style={{flexDirection: 'row', alignItems: 'center', marginTop: 10}}>
                         <Text style={{fontSize: T.h, fontWeight: '700', color: INK, flex: 1}} numberOfLines={1}>
