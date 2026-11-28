@@ -593,15 +593,19 @@ export function HubSettings(): React.JSX.Element {
     DashboardNative?.writeFile?.(`${USER_ICON_DIR}/README.txt`, 'Put your own SuperHubOne icons here: square PNG or JPG files. They appear in SuperHubOne settings under Picture.\n').catch(() => {});
   }, []);
 
+  // the last save, so leaving settings can wait for it (the home screen re-reads the file)
+  const saving = useRef<Promise<unknown>>(Promise.resolve());
   const update = (fn: (c: DashboardConfig) => void) => {
     setCfg(prev => {
       if (!prev) return prev;
       const next: DashboardConfig = JSON.parse(JSON.stringify(prev));
       fn(next);
-      saveConfig(next);
+      const before = saving.current;
+      saving.current = before.then(() => saveConfig(next)).catch(() => {});
       return next;
     });
   };
+  const done = () => void saving.current.then(() => setRoute('dashboard'));
   if (!cfg) return <View style={{flex: 1, backgroundColor: '#fff'}}><Text style={[st.p, {margin: 30}]}>loading…</Text></View>;
 
   const home = cfg.home;
@@ -763,7 +767,7 @@ export function HubSettings(): React.JSX.Element {
   const layoutText = `${nomad ? 'Nomad' : 'Manta'}${(home.screen ?? 'auto') === 'auto' ? ' (set automatically)' : ''}`;
   return (
     <View style={{flex: 1, backgroundColor: '#ffffff'}}>
-      <TopBar title="SuperHubOne settings" onBack={() => setRoute('dashboard')} backLabel="Done" />
+      <TopBar title="SuperHubOne settings" onBack={done} backLabel="Done" />
       <ScrollView ref={scroller} style={{flex: 1}} contentContainerStyle={{padding: 22}} keyboardShouldPersistTaps="handled">
         {/* the look in use, with a way back to the gallery */}
         <View style={[st.card, {flexDirection: 'row', alignItems: 'center', borderColor: INK}]}>
@@ -801,6 +805,29 @@ export function HubSettings(): React.JSX.Element {
             ))}
           </View>
         </Card>
+
+        {gamer && home.dock[9] && home.dock[9].kind !== 'none' && (
+          <View style={[st.card, {borderColor: INK}]}>
+            <Text style={st.h}>Your tenth button</Text>
+            <Text style={st.p}>
+              Gamer has nine buttons, so “{home.dock[9].label || 'Button 10'}” isn’t on the console. It comes back when you switch to another look.
+              {dock.some(d => d.kind === 'none') ? ' Or move it into an empty console button now:' : ' Empty one of the nine to make room for it.'}
+            </Text>
+            {dock.some(d => d.kind === 'none') && (
+              <View style={st.row}>
+                <Btn
+                  label="Move it to an empty button"
+                  onPress={() =>
+                    update(c => {
+                      const k = c.home.dock.slice(0, 9).findIndex(d => d.kind === 'none');
+                      if (k >= 0) [c.home.dock[k], c.home.dock[9]] = [c.home.dock[9], c.home.dock[k]];
+                    })
+                  }
+                />
+              </View>
+            )}
+          </View>
+        )}
 
         {cur && (
           <ButtonEditor
@@ -840,24 +867,6 @@ export function HubSettings(): React.JSX.Element {
             <Card title="Button names" note="Show each console button’s name beside it, or just the buttons.">
               <Choice options={[{v: 'on', label: 'Show names'}, {v: 'off', label: 'Buttons only'}]} value={home.labels === false ? 'off' : 'on'} onChange={v => update(c => void (c.home.labels = v === 'on'))} />
             </Card>
-            <Card title="Bookshelf" note="The Bookshelf page has three shelves of up to five covers. Choose what each shelf shows, then point a button at the Bookshelf.">
-              {[0, 1, 2].map(k => (
-                <View key={k}>
-                  <Text style={st.label}>Shelf {k + 1}</Text>
-                  <Choice
-                    options={(['notes', 'docs', 'favourites', 'starred'] as const).map(v => ({v, label: SHELF_TITLES[v]}))}
-                    value={(home.shelves ?? ['notes', 'docs', 'favourites'])[k] as any}
-                    onChange={v =>
-                      update(c => {
-                        const sh = (c.home.shelves ?? ['notes', 'docs', 'favourites']).slice(0, 3);
-                        sh[k] = v;
-                        c.home.shelves = sh;
-                      })
-                    }
-                  />
-                </View>
-              ))}
-            </Card>
           </>
         ) : classic ? (
           <Card title="Recent pages" note="How many of your most recent notes and documents to show at the bottom of the home screen.">
@@ -872,7 +881,7 @@ export function HubSettings(): React.JSX.Element {
         {/* ---- settings every look shares ---- */}
         <TouchableOpacity onPress={() => setMore(m => !m)} style={{flexDirection: 'row', alignItems: 'center', marginTop: 8, marginBottom: 14, paddingVertical: 10}}>
           <Text style={{fontSize: 16, fontWeight: '700', letterSpacing: 3, color: GREY, flex: 1}}>FOR EVERY LOOK</Text>
-          <Text style={{fontSize: T.body, fontWeight: '600', color: INK}}>{more ? 'Hide  ▴' : 'Favourites, starred pages, clips and more  ▾'}</Text>
+          <Text style={{fontSize: T.body, fontWeight: '600', color: INK}}>{more ? 'Hide  ▴' : 'Favourites, Bookshelf, clips and more  ▾'}</Text>
         </TouchableOpacity>
 
         {more && (
@@ -892,6 +901,25 @@ export function HubSettings(): React.JSX.Element {
                 <Btn label="Add a note or document" onPress={() => setPicker({kind: 'favourite-file'})} />
                 <Btn label="Add a folder" onPress={() => setPicker({kind: 'favourite-folder'})} />
               </View>
+            </Card>
+
+            <Card title="Bookshelf" note="The Bookshelf page has three shelves of up to five covers. Choose what each shelf shows, then point a button at the Bookshelf.">
+              {[0, 1, 2].map(k => (
+                <View key={k}>
+                  <Text style={st.label}>Shelf {k + 1}</Text>
+                  <Choice
+                    options={(['notes', 'docs', 'favourites', 'starred'] as const).map(v => ({v, label: SHELF_TITLES[v]}))}
+                    value={(home.shelves ?? ['notes', 'docs', 'favourites'])[k] as any}
+                    onChange={v =>
+                      update(c => {
+                        const sh = (c.home.shelves ?? ['notes', 'docs', 'favourites']).slice(0, 3);
+                        sh[k] = v;
+                        c.home.shelves = sh;
+                      })
+                    }
+                  />
+                </View>
+              ))}
             </Card>
 
             <Card title="Starred pages and keywords" note="The folders SuperHubOne looks through for pages with a drawn star and for keywords. None chosen = the whole Note folder.">

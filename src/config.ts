@@ -368,6 +368,14 @@ async function readJson(path: string): Promise<string | null> {
   }
 }
 
+async function fileExists(path: string): Promise<boolean> {
+  try {
+    return (await DashboardNative.fileExists(path)) === true;
+  } catch {
+    return true; // can't tell: assume it exists, so an import never overwrites real settings
+  }
+}
+
 /** Whether a config has ever been saved to disk. False on first open, where
  *  loadConfig() would return DEFAULT_CONFIG; the two are indistinguishable
  *  from the config object alone. */
@@ -395,7 +403,8 @@ export async function loadConfig(): Promise<DashboardConfig> {
   // First open: start from an existing SuperHub's settings (buttons, favourites, clips...) when there is one,
   // in the look that SuperHub had. The look gallery still opens, so the choice can be changed.
   let from: string | null = null;
-  if (!text)
+  const neverSaved = !text && !(await fileExists(CONFIG_PATH)) && !(await fileExists(BACKUP_PATH));
+  if (neverSaved)
     for (const [dir, look] of [['SuperHub', 'pencil'], ['SuperHub-v2', 'minimal'], ['SuperHub-v3', 'gamer']] as const) {
       const old = await readJson(`/storage/emulated/0/MyStyle/Plugins/${dir}/config.json`);
       if (old) {

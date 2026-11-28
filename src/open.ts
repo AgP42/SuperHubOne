@@ -177,7 +177,7 @@ export async function systemTemplates(): Promise<string[]> {
  *  except SuperHub's, SuperHubOne's and plugins' own folders and notebook covers. */
 export async function myTemplates(): Promise<string[]> {
   const out: string[] = [];
-  const skip = /^(\.|Plugins$|SuperHub$|Covers$)/;
+  const skip = /^(\.|Plugins$|SuperHub$|SuperHubOne$|SuperHub-v2$|SuperHub-v3$|Covers$)/;
   const walk = async (dir: string, depth: number) => {
     let list: any[] = [];
     try {

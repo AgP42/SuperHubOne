@@ -49,7 +49,7 @@ LOOKS.push({n:5,group:'futuristic',name:'Interface',keep:true,ink:'#18191b',
    txt(c,b[1].toUpperCase(),cx,cy+w/2+20*s,`600 ${12*s}px Oxanium`,ink,'center',2*s);},
  seg(c,x,y,n){for(let k=0;k<10;k++){poly(c,cham(x+k*17,y,13,16,3),true);c.strokeStyle=this.ink;c.lineWidth=1;if(k<n){c.fillStyle=this.ink;c.fill();}else c.stroke();}},
  draw(c,W,H,M){const ink=this.ink;this.bg(c,W,H);
-   txt(c,'SUPERHUB // HOME',300,33,'600 12px Oxanium','#333','center',4);
+   txt(c,'SUPERHUBONE // HOME',300,33,'600 12px Oxanium','#333','center',4);
    ctrl(c,'gear',28,28,ink,1.3);ctrl(c,'refresh',534,28,ink,1.3);ctrl(c,'chev',568,28,ink,1.3);
    poly(c,cham(20,52,560,204,20),true);c.fillStyle='#f7f8f8';c.fill();c.strokeStyle=ink;c.lineWidth=1.2;c.stroke();
    poly(c,cham(27,59,546,190,16),true);c.strokeStyle='#8c8f93';c.lineWidth=.6;c.stroke();
@@ -105,7 +105,7 @@ const READY={n:7,group:'retro',name:'Ready',keep:false,fg:'#d6d6d6',scr:'#3a3a3a
  tile(c,b,cx,cy,s){const w=72*s;c.strokeStyle=this.mid;c.lineWidth=4*s;c.strokeRect(cx-w/2,cy-w/2-6*s,w,w);
    pixel(c,b[0],cx,cy-6*s,48*s,20,this.fg,1.0);txt(c,b[1].toUpperCase(),cx,cy+w/2+12+6*s,`${Math.max(9,9*s)}px "Press Start 2P"`,this.fg,'center');},
  draw(c,W,H,M){const F='12px "Press Start 2P"',fg=this.fg,mid=this.mid;c.fillStyle=this.border;c.fillRect(0,0,W,H);c.fillStyle=this.scr;c.fillRect(26,36,W-52,H-60);
-   txt(c,'**** SUPERHUB 64 V4 ****',300,72,F,fg,'center');txt(c,'TUE 24 NOV 2026  WK 48',300,94,F,fg,'center');txt(c,'READY.',44,126,F,fg);
+   txt(c,'**** SUPERHUBONE 64 ****',300,72,F,fg,'center');txt(c,'TUE 24 NOV 2026  WK 48',300,94,F,fg,'center');txt(c,'READY.',44,126,F,fg);[['gear',46,66],['refresh',518,66],['chev',552,66]].forEach(([k,x,y])=>ctrl(c,k,x,y,fg,2));
    if(M){blockText(c,'09:41',46,142,8,fg);
      txt(c,'BAT',46,232,F,mid);c.strokeStyle=fg;c.lineWidth=3;c.strokeRect(92,218,132,20);c.fillStyle=fg;for(let k=0;k<9;k++)c.fillRect(97+k*13,222,10,12);txt(c,'92%',236,234,F,fg);
      const x0=318,f12='12px "Press Start 2P"';txt(c,'NOVEMBER 2026',x0+120,144,f12,fg,'center');txt(c,'MO TU WE TH FR SA SU',x0,170,f12,mid);

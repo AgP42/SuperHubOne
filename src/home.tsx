@@ -662,7 +662,7 @@ async function booksFor(kind: ShelfKind, favPaths: string[], starFolders: string
 
 /** The Bookshelf page: the shelves the user chose in settings, in their order. */
 export function RecentShelves({shelves, favPaths, starFolders, nonce, font, s = 1}: {shelves: ShelfKind[]; favPaths: string[]; starFolders: string[]; nonce: number; font?: string; s?: number}) {
-  const [books, setBooks] = useState<Record<string, Book[] | null>>({});
+  const [books, setBooks] = useState<Record<number, Book[] | null>>({});
   const [tick, setTick] = useState(0);
   useEffect(() => {
     const sub = DeviceEventEmitter.addListener('dashboard_refresh_all', () => setTick(t => t + 1));
@@ -672,7 +672,7 @@ export function RecentShelves({shelves, favPaths, starFolders, nonce, font, s = 
     let alive = true;
     const withTimeout = <T,>(p: Promise<T>, ms: number, fallback: T) => Promise.race([p, new Promise<T>(r => setTimeout(() => r(fallback), ms))]);
     // each shelf loads on its own, so one slow source can't hold up the others
-    shelves.forEach(k => {
+    shelves.forEach((k, i) => {
       (async () => {
         log(`shelf ${k}: start`);
         let list: Book[] = [];
@@ -683,13 +683,13 @@ export function RecentShelves({shelves, favPaths, starFolders, nonce, font, s = 
         }
         log(`shelf ${k}: ${list.length} covers`);
         if (!alive) return;
-        setBooks(cur => ({...cur, [k]: list}));
+        setBooks(cur => ({...cur, [i]: list}));
         // previews one at a time: rendering pages is heavy on the tablet
         for (const b of list) {
           if (isFolderPath(b.path) || DOC_EXT.test(b.path)) continue;
           const png = await withTimeout(pagePreview(b.path, b.mtime, b.page0), 10000, undefined);
           if (!alive) return;
-          if (png) setBooks(cur => ({...cur, [k]: (cur[k] ?? []).map(x => (x.key === b.key ? {...x, png} : x))}));
+          if (png) setBooks(cur => ({...cur, [i]: (cur[i] ?? []).map(x => (x.key === b.key ? {...x, png} : x))}));
         }
       })();
     });
@@ -701,9 +701,8 @@ export function RecentShelves({shelves, favPaths, starFolders, nonce, font, s = 
   return (
     <ScrollView style={{flex: 1, backgroundColor: '#ffffff'}} contentContainerStyle={{paddingTop: 16, paddingBottom: 60}}>
       <Text style={[{fontSize: 34, fontWeight: '300', color: INK, marginLeft: 30, marginBottom: 26}, ff]}>Bookshelf</Text>
-      {shelves.length === 0 && <Text style={[{fontSize: 18, color: GREY, marginLeft: 30}, ff]}>No shelves chosen. Pick them in SuperHub settings → Bookshelf.</Text>}
-      {shelves.map(k => (
-        <Shelf key={k} title={SHELF_TITLES[k]} books={books[k] ?? null} font={font} s={s} />
+      {shelves.map((k, i) => (
+        <Shelf key={i} title={SHELF_TITLES[k]} books={books[i] ?? null} font={font} s={s} />
       ))}
     </ScrollView>
   );

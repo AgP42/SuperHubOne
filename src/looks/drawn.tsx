@@ -111,6 +111,28 @@ const BLOCK: Record<string, string[]> = {
   ':': ['0', '0', '1', '0', '1', '0', '0'],
 };
 
+type Geo = {ox: number; oy: number; s: number};
+
+/** A line of text whose baseline sits at (x, y) on the page, like the artwork's. Module level, so React
+ *  updates these in place instead of remounting them on every repaint (fewer e-ink refreshes). */
+function T({g, x, y, font, size, color, align = 'left', ls = 0, text, small, w = 600, onPress}: {
+  g: Geo; x: number; y: number; font: string; size: number; color: string; align?: 'left' | 'center' | 'right'; ls?: number; text: string; small?: string; w?: number; onPress?: () => void;
+}) {
+  const fm = FONT_METRICS[font] ?? {asc: 1, desc: 0.25};
+  const left = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
+  const style = {
+    position: 'absolute' as const, left: g.ox + left * g.s, top: g.oy + (y - fm.asc * size) * g.s, width: w * g.s,
+    fontFamily: font, fontSize: size * g.s, lineHeight: (fm.asc + fm.desc) * size * g.s, letterSpacing: ls * g.s,
+    color, textAlign: align, includeFontPadding: false,
+  };
+  return (
+    <Text style={style} numberOfLines={1} onPress={onPress} suppressHighlighting>
+      {text}
+      {small ? <Text style={{fontSize: size * g.s * 0.32, letterSpacing: 1 * g.s}}>{small}</Text> : null}
+    </Text>
+  );
+}
+
 export function DrawnHome({look, nomad, items, hour24, recent, nonce, onBlock, onNewNote, onDay}: {
   look: DrawnLook;
   nomad: boolean;
@@ -131,23 +153,10 @@ export function DrawnHome({look, nomad, items, hour24, recent, nonce, onBlock, o
   const s = box.w ? Math.min(box.w / 600, box.h / 800) : 0;
   const ox = (box.w - 600 * s) / 2, oy = (box.h - 800 * s) / 2;
   const at = (x: number, y: number, w: number, h: number) => ({position: 'absolute' as const, left: ox + x * s, top: oy + y * s, width: w * s, height: h * s});
-  const level = bat && bat.level >= 0 ? bat.level : 100;
-
-  /** A line of text whose baseline sits at (x, y), like the artwork's. */
-  const T = ({x, y, font, size, color, align = 'left', ls = 0, text, w = 600, onPress}: {x: number; y: number; font: string; size: number; color: string; align?: 'left' | 'center' | 'right'; ls?: number; text: string; w?: number; onPress?: () => void}) => {
-    const fm = FONT_METRICS[font] ?? {asc: 1, desc: 0.25};
-    const left = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
-    const style = {
-      position: 'absolute' as const, left: ox + left * s, top: oy + (y - fm.asc * size) * s, width: w * s,
-      fontFamily: font, fontSize: size * s, lineHeight: (fm.asc + fm.desc) * size * s, letterSpacing: ls * s,
-      color, textAlign: align, includeFontPadding: false,
-    };
-    return (
-      <Text style={style} numberOfLines={1} onPress={onPress} suppressHighlighting>
-        {text}
-      </Text>
-    );
-  };
+  const g = {ox, oy, s};
+  // null while the battery is unknown: no arc, segments or bars are drawn then, and the text says --%
+  const level = bat && bat.level >= 0 ? bat.level : null;
+  const ampm = hour24 ? '' : now.getHours() < 12 ? ' AM' : ' PM';
 
   const ctrlPress: Record<string, () => void> = {
     gear: () => setRoute('config'),
@@ -161,7 +170,7 @@ export function DrawnHome({look, nomad, items, hour24, recent, nonce, onBlock, o
     if (!C) return null;
     const cw = C.w / 7, rh = (C.h - C.headH) / 6, m = Math.min(cw, rh);
     const out: React.ReactNode[] = ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((l, i) => (
-      <T key={'h' + i} x={C.x + cw * i + cw / 2} y={C.y + C.headH - 6} w={cw} font={C.headFont} size={C.headSize} color={C.dim} align="center" text={l} />
+      <T g={g} key={'h' + i} x={C.x + cw * i + cw / 2} y={C.y + C.headH - 6} w={cw} font={C.headFont} size={C.headSize} color={C.dim} align="center" text={l} />
     ));
     for (const {d, row, col} of monthCells(now)) {
       const cx = C.x + cw * col + cw / 2, cy = C.y + C.headH + rh * row + rh / 2;
@@ -173,7 +182,7 @@ export function DrawnHome({look, nomad, items, hour24, recent, nonce, onBlock, o
       if (today && C.today === 'chamfer') out.push(<Image key="tc" source={PART.ifToday} style={at(cx - 11, cy - 10.5, 22, 21)} resizeMode="stretch" fadeDuration={0} />);
       if (today && C.today === 'hex') out.push(<Image key="tx" source={PART.latToday} style={at(cx - 14, cy - 14, 28, 28)} resizeMode="stretch" fadeDuration={0} />);
       out.push(
-        <T key={'d' + d} x={cx} y={cy + C.dy} w={cw} font={C.dayFont} size={C.daySize} align="center" text={String(d)}
+        <T g={g} key={'d' + d} x={cx} y={cy + C.dy} w={cw} font={C.dayFont} size={C.daySize} align="center" text={String(d)}
           color={today && C.todayCol ? C.todayCol : col >= 5 ? C.weekend ?? C.col : C.col}
           onPress={onDay ? () => onDay(new Date(now.getFullYear(), now.getMonth(), d)) : undefined} />,
       );
@@ -186,11 +195,11 @@ export function DrawnHome({look, nomad, items, hour24, recent, nonce, onBlock, o
     const C = D.readyCal;
     if (!C) return null;
     const P = 'PressStart2P-Regular';
-    const out: React.ReactNode[] = [<T key="mh" x={C.head.x} y={C.head.y} font={P} size={12} color={S.ink} align="center" text={textFor('monthYearU', now, bat, hour24)} />];
+    const out: React.ReactNode[] = [<T g={g} key="mh" x={C.head.x} y={C.head.y} font={P} size={12} color={S.ink} align="center" text={textFor('monthYearU', now, bat, hour24)} />];
     for (const {d, row, col} of monthCells(now)) {
       const x = C.x + col * C.colW, y = C.y + row * C.rowH, today = d === now.getDate();
       if (today) out.push(<View key="rv" style={[at(x - 3, y - 14, 30, 18), {backgroundColor: S.ink}]} />);
-      out.push(<T key={'d' + d} x={x} y={y} w={30} font={P} size={12} color={today ? S.screen : S.ink} text={String(d).padStart(2, ' ')}
+      out.push(<T g={g} key={'d' + d} x={x} y={y} w={30} font={P} size={12} color={today ? S.screen : S.ink} text={String(d).padStart(2, ' ')}
         onPress={onDay ? () => onDay(new Date(now.getFullYear(), now.getMonth(), d)) : undefined} />);
     }
     return out;
@@ -199,6 +208,7 @@ export function DrawnHome({look, nomad, items, hour24, recent, nonce, onBlock, o
   // ---- battery ----
   const battery = () => {
     const B = D.battery;
+    if (level === null) return null;
     if (B.type === 'arc') {
       const r = B.r + 6;
       return <Image source={ARC[B.set as 'm' | 'n'][Math.round(level / 5)]} style={at(B.cx - r, B.cy - r, 2 * r, 2 * r)} resizeMode="stretch" fadeDuration={0} />;
@@ -217,11 +227,12 @@ export function DrawnHome({look, nomad, items, hour24, recent, nonce, onBlock, o
     const out: React.ReactNode[] = [];
     let x = B.x;
     for (const ch of textFor('time', now, bat, hour24)) {
-      const g = BLOCK[ch];
-      if (!g) continue;
-      g.forEach((row, j) => [...row].forEach((b, i) => b === '1' && out.push(<View key={`${x}-${i}-${j}`} style={[at(x + i * B.cell, B.y + j * B.cell, B.cell + 0.3, B.cell + 0.3), {backgroundColor: S.ink}]} />)));
-      x += (g[0].length + 1) * B.cell;
+      const rows = BLOCK[ch];
+      if (!rows) continue;
+      rows.forEach((row, j) => [...row].forEach((b, i) => b === '1' && out.push(<View key={`${x}-${i}-${j}`} style={[at(x + i * B.cell, B.y + j * B.cell, B.cell + 0.3, B.cell + 0.3), {backgroundColor: S.ink}]} />)));
+      x += (rows[0].length + 1) * B.cell;
     }
+    if (ampm) out.push(<T g={g} key="ap" x={x} y={B.y + 7 * B.cell} font="PressStart2P-Regular" size={B.cell * 1.6} color={S.ink} text={ampm.trim()} />);
     return out;
   };
 
@@ -244,9 +255,9 @@ export function DrawnHome({look, nomad, items, hour24, recent, nonce, onBlock, o
           {src ? (
             <Image source={src} style={at(cx - isz / 2, icy - isz / 2, isz, isz)} resizeMode="contain" fadeDuration={0} />
           ) : (
-            <T x={cx} y={icy + B.empty.size * 0.35} w={isz * 2} font={ready ? 'PressStart2P-Regular' : 'IBMPlexMono-Regular'} size={B.empty.size * k} color={B.empty.color} align="center" text={d.kind === 'none' ? '+' : d.glyph} />
+            <T g={g} x={cx} y={icy + B.empty.size * 0.35} w={isz * 2} font={ready ? 'PressStart2P-Regular' : 'IBMPlexMono-Regular'} size={B.empty.size * k} color={B.empty.color} align="center" text={d.kind === 'none' ? '+' : d.glyph} />
           )}
-          <T x={cx} y={ly} w={118} font={L.font} size={ready ? Math.max(9, L.size * k) : L.size} color={L.color} align="center" ls={L.ls ?? 0} text={L.upper ? name.toUpperCase() : name} />
+          <T g={g} x={cx} y={ly} w={118} font={L.font} size={ready ? Math.max(9, L.size * k) : L.size} color={L.color} align="center" ls={L.ls ?? 0} text={L.upper ? name.toUpperCase() : name} />
           <TouchableOpacity activeOpacity={0.6} onPress={() => pressDock(d, onBlock, onNewNote)} style={at(cx - 54, cy - 54, 108, ly - cy + 66)} />
         </React.Fragment>
       );
@@ -262,24 +273,24 @@ export function DrawnHome({look, nomad, items, hour24, recent, nonce, onBlock, o
       // Ready: a disk directory listing, one row per recent page
       const P = 'PressStart2P-Regular', fg = S.ink;
       const rows: React.ReactNode[] = [
-        <T key="ld" x={R.x} y={R.y} font={P} size={12} color={fg} text={'LOAD"$",8'} />,
+        <T g={g} key="ld" x={R.x} y={R.y} font={P} size={12} color={fg} text={'LOAD"$",8'} />,
         <View key="bar" style={[at(68, R.y + 14, 216, 15), {backgroundColor: fg}]} />,
-        <T key="z" x={R.x} y={R.y + 27} font={P} size={12} color={fg} text="0" />,
-        <T key="zt" x={70} y={R.y + 27} font={P} size={12} color={S.screen} text={'"RECENT PAGES"'} />,
+        <T g={g} key="z" x={R.x} y={R.y + 27} font={P} size={12} color={fg} text="0" />,
+        <T g={g} key="zt" x={70} y={R.y + 27} font={P} size={12} color={S.screen} text={'"RECENT PAGES"'} />,
       ];
       list.forEach((t, i) => {
         const nm = noteTitle(t.path).toUpperCase().slice(0, 15);
         const short = ago(t.mtime).replace('just now', 'NOW').replace(/ min ago/, 'M').replace(/ h ago/, 'H').replace('yesterday', '1D').replace(/ days ago/, 'D').toUpperCase();
-        rows.push(<T key={'r' + i} x={R.x} y={R.y + 52 + i * R.rowH} font={P} size={12} color={fg} text={`${i + 1}  "${nm}"`.padEnd(24, ' ') + short} onPress={() => openFile(t.path, 0)} />);
+        rows.push(<T g={g} key={'r' + i} x={R.x} y={R.y + 52 + i * R.rowH} font={P} size={12} color={fg} text={`${i + 1}  "${nm}"`.padEnd(24, ' ') + short} onPress={() => openFile(t.path, 0)} />);
       });
       const yb = R.y + 52 + Math.max(list.length, 1) * R.rowH + 8;
-      rows.push(<T key="bf" x={R.x} y={yb} font={P} size={12} color={fg} text={`${level}% BATTERY FREE.`} />);
-      rows.push(<T key="rd" x={R.x} y={yb + 22} font={P} size={12} color={fg} text="READY." />);
+      rows.push(<T g={g} key="bf" x={R.x} y={yb} font={P} size={12} color={fg} text={`${level ?? '--'}% BATTERY FREE.`} />);
+      rows.push(<T g={g} key="rd" x={R.x} y={yb + 22} font={P} size={12} color={fg} text="READY." />);
       rows.push(<View key="cur" style={[at(R.x, yb + 30, 12, 13), {backgroundColor: fg}]} />);
       return rows;
     }
     const H = R.header;
-    const out: React.ReactNode[] = [<T key="hd" x={H.x} y={H.y} font={H.font} size={H.size} ls={H.ls} color={H.color} text={H.text} />];
+    const out: React.ReactNode[] = [<T g={g} key="hd" x={H.x} y={H.y} font={H.font} size={H.size} ls={H.ls} color={H.color} text={H.text} />];
     if (H.line) out.push(<View key="hl" style={[at(H.line.x1, H.line.y, H.line.x2 - H.line.x1, H.line.w), {backgroundColor: H.line.color}]} />);
     if (H.bullet) out.push(<Image key="hb" source={PART.hex[1]} style={at(H.bullet.x - 7, H.bullet.y - 7, 14, 14)} resizeMode="stretch" fadeDuration={0} />);
     const slots = nRecent === 5
@@ -306,8 +317,8 @@ export function DrawnHome({look, nomad, items, hour24, recent, nonce, onBlock, o
         });
       }
       const tt = noteTitle(t.path), sub = ago(t.mtime);
-      out.push(<T key={'tt' + i} x={sl.x} y={sl.y + sl.h + R.title.dy} w={sl.w + 14} font={R.title.font} size={R.title.size} color={R.title.color} text={tt} />);
-      out.push(<T key={'ts' + i} x={sl.x} y={sl.y + sl.h + R.sub.dy} w={sl.w + 14} font={R.sub.font} size={R.sub.size} color={R.sub.color} ls={R.sub.ls ?? 0} text={R.sub.upper ? sub.toUpperCase() : sub} />);
+      out.push(<T g={g} key={'tt' + i} x={sl.x} y={sl.y + sl.h + R.title.dy} w={sl.w + 14} font={R.title.font} size={R.title.size} color={R.title.color} text={tt} />);
+      out.push(<T g={g} key={'ts' + i} x={sl.x} y={sl.y + sl.h + R.sub.dy} w={sl.w + 14} font={R.sub.font} size={R.sub.size} color={R.sub.color} ls={R.sub.ls ?? 0} text={R.sub.upper ? sub.toUpperCase() : sub} />);
     });
     return out;
   };
@@ -318,7 +329,7 @@ export function DrawnHome({look, nomad, items, hour24, recent, nonce, onBlock, o
         <>
           <Image source={BG[look][nomad ? 'nomad' : 'manta']} style={at(0, 0, 600, 800)} resizeMode="stretch" fadeDuration={0} />
           {D.texts.map((t: any) => (
-            <T key={t.k} x={t.x} y={t.y} font={t.font} size={t.size} color={t.color} align={t.align} ls={t.ls} text={textFor(t.k, now, bat, hour24)} />
+            <T g={g} key={t.k} x={t.x} y={t.y} font={t.font} size={t.size} color={t.color} align={t.align} ls={t.ls} text={textFor(t.k, now, bat, hour24)} small={t.k === 'time' ? ampm : undefined} />
           ))}
           {!nomad && calendar()}
           {!nomad && readyCalendar()}
