@@ -5,7 +5,7 @@
  * file:// URLs → stale config; the SDK has no writeFile). The wizard writes it;
  * advanced users can hand-edit the same JSON.
  */
-import {NativeModules} from 'react-native';
+import {Dimensions, NativeModules} from 'react-native';
 
 import {AppItem} from './apps';
 
@@ -24,7 +24,9 @@ export function deviceTag(): Promise<string> {
     tagPromise = (async () => {
       try {
         const d = await DashboardNative.getDeviceTag();
-        const model = String(d?.model ?? '').replace(/^Supernote\s*/i, '').replace(/[^A-Za-z0-9]+/g, '') || 'Supernote';
+        // by screen size: Ratta reports the Manta's model as "Supernote Nomad" too
+        const {width, height} = Dimensions.get('screen');
+        const model = Math.min(width, height) < 850 ? 'Nomad' : 'Manta';
         const serial = String(d?.serial ?? '').replace(/[^A-Za-z0-9]/g, '');
         return serial ? `${model}-${serial.slice(-4)}` : model;
       } catch {
