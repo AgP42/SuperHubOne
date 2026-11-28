@@ -16,7 +16,10 @@ import {NewNoteScreen} from './src/newnote';
 import type {DockItem} from './src/config';
 import {autoRefreshTitles} from './src/notetoc';
 import {timed} from './src/perf';
-import {blockMatches, Dock, FavouritesPage, HomeClock, RecentStrip, StarredPages} from './src/home';
+import {blockMatches, Dock, FavouritesPage, HomeClock, openToday, PencilClock, RecentShelves, RecentStrip, ShelfKind, StarredPages} from './src/home';
+import {ConsoleHome} from './src/console';
+import {DRAWN, DrawnHome, DrawnLook} from './src/looks/drawn';
+import {nomadLayout} from './src/looks';
 
 const SCALE: Record<string, number> = {S: 1, M: 1.18, L: 1.4, XL: 1.7};
 
@@ -58,20 +61,34 @@ function FixedBlock({height, children}: {height: number; children: React.ReactNo
 }
 
 /** A round, icon-only header button: all the same size so the top row is uniform. */
-const HEADER_ICONS: Record<string, any> = {
-  gear: require('./assets/hub/gear.png'),
-  refresh: require('./assets/hub/refresh.png'),
-  fold: require('./assets/hub/fold.png'),
-  back: require('./assets/hub/back.png'),
+const HEADER_ICONS = {
+  pencil: {
+    gear: require('./assets/looks/pencil/gear.png'),
+    refresh: require('./assets/looks/pencil/refresh.png'),
+    fold: require('./assets/looks/pencil/fold.png'),
+    back: require('./assets/looks/pencil/back.png'),
+  },
+  minimal: {
+    gear: require('./assets/looks/minimal/gear.png'),
+    refresh: require('./assets/looks/minimal/refresh.png'),
+    fold: require('./assets/looks/minimal/fold.png'),
+    back: require('./assets/looks/minimal/back.png'),
+  },
 };
+type HeaderGlyph = 'gear' | 'refresh' | 'fold' | 'back';
 
-function HeaderIcon({glyph, onPress, gap}: {glyph: keyof typeof HEADER_ICONS; onPress: () => void; gap?: boolean}) {
+/** A round, icon-only header button: outlined in Pencil sketch, a soft grey disc elsewhere. */
+function HeaderIcon({glyph, onPress, gap, pencil}: {glyph: HeaderGlyph; onPress: () => void; gap?: boolean; pencil?: boolean}) {
   return (
     <TouchableOpacity
       onPress={onPress}
       hitSlop={{top: 8, bottom: 8, left: 8, right: 8}}
-      style={{width: 54, height: 54, borderRadius: 27, borderWidth: 2, borderColor: '#000000', alignItems: 'center', justifyContent: 'center', marginLeft: gap ? 14 : 0, backgroundColor: '#ffffff'}}>
-      <Image source={HEADER_ICONS[glyph]} style={{width: 30, height: 30}} resizeMode="contain" fadeDuration={0} />
+      style={
+        pencil
+          ? {width: 54, height: 54, borderRadius: 27, borderWidth: 2, borderColor: '#000000', alignItems: 'center', justifyContent: 'center', marginLeft: gap ? 14 : 0, backgroundColor: '#ffffff'}
+          : {width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', marginLeft: gap ? 12 : 0, backgroundColor: '#ececec'}
+      }>
+      <Image source={HEADER_ICONS[pencil ? 'pencil' : 'minimal'][glyph]} style={pencil ? {width: 30, height: 30} : {width: 26, height: 26}} resizeMode="contain" fadeDuration={0} />
     </TouchableOpacity>
   );
 }
@@ -84,7 +101,7 @@ function DashboardScreen(): React.JSX.Element {
   // Home layout: a dock button can open one block on its own (null = the home page).
   const [focus, setFocus] = useState<number | null>(null);
   // ...or one of the two full-screen pages: starred pages / Supernote favourites.
-  const [page, setPage] = useState<'stars' | 'favourites' | null>(null);
+  const [page, setPage] = useState<'stars' | 'favourites' | 'recent' | null>(null);
   // ...or the New note screen for a New note button.
   const [newNote, setNewNote] = useState<Extract<DockItem, {kind: 'create'}> | null>(null);
   // Reload config + bump `nonce` on mount and every dashboard (re)entry, so
@@ -107,6 +124,11 @@ function DashboardScreen(): React.JSX.Element {
           } catch (e) {}
         }
         if (!alive) return;
+        // First open: choose a look before anything else.
+        if (!c.home.setupDone) {
+          setRoute('config');
+          return;
+        }
         setCfg(c);
         setFocus(null);
         setPage(null);
@@ -212,7 +234,9 @@ function DashboardScreen(): React.JSX.Element {
   const home = cfg?.home?.on ? cfg.home : null;
   const openBlock = (block: string) => {
     if (!cfg) return;
-    if (block === 'stars' || block === 'favourites') return setPage(block);
+    if (block === 'settings') return setRoute('config');
+    if (block === 'close') return leavePlugin();
+    if (block === 'stars' || block === 'favourites' || block === 'recent') return setPage(block);
     const i = cfg.zones.findIndex(z => blockMatches(block, z));
     if (i >= 0) return setFocus(i);
     // No block of that kind yet (e.g. Search, Note Clips, To-do): add a default one, kept hidden on the home screen.
@@ -228,23 +252,38 @@ function DashboardScreen(): React.JSX.Element {
 
   if (newNote) return <NewNoteScreen d={newNote} onClose={() => setNewNote(null)} />;
 
+  const look = home?.look ?? 'minimal';
+  const nomad = nomadLayout(home?.screen);
+  const pencil = look === 'pencil';
+  // Tapping a date on a calendar opens that day's notebook, when a button points at dated notebooks.
+  const dayRoot = (home?.dock.find(d => d.kind === 'today') as any)?.root as string | undefined;
+  const onDay = dayRoot ? (d: Date) => void openToday(dayRoot, d) : undefined;
+
+  // Gamer and the four drawn looks fill the page themselves (their own cog and close buttons).
+  if (cfg && home && !page && !focused && look === 'gamer')
+    return <ConsoleHome items={home.dock.slice(0, 9)} labels={home.labels !== false} hour24={home.hour24} nonce={nonce} onBlock={openBlock} onNewNote={setNewNote} />;
+  if (cfg && home && !page && !focused && DRAWN.includes(look as DrawnLook))
+    return (
+      <DrawnHome look={look as DrawnLook} nomad={nomad} items={home.dock} hour24={home.hour24} recent={home.recent > 0} nonce={nonce} onBlock={openBlock} onNewNote={setNewNote} onDay={onDay} />
+    );
+
   return (
     <View style={ui.container}>
       <View style={ui.header}>
         {/* Configuration pinned far left; the name centred; refresh + fold on the right. */}
         <View style={ui.headerBtns}>
           {focused || page ? (
-            <HeaderIcon glyph="back" onPress={() => {setFocus(null); setPage(null);}} />
+            <HeaderIcon pencil={pencil} glyph="back" onPress={() => {setFocus(null); setPage(null);}} />
           ) : (
-            <HeaderIcon glyph="gear" onPress={() => setRoute('config')} />
+            <HeaderIcon pencil={pencil} glyph="gear" onPress={() => setRoute('config')} />
           )}
         </View>
         <Text style={[ui.title, {fontSize: 22 * ts.hs, color: hbLine, flex: 1, textAlign: 'center'}, ff]} numberOfLines={1}>
-          {home ? '' : 'SuperHub'}
+          {home ? '' : 'SuperHubOne'}
         </Text>
         <View style={ui.headerBtns}>
-          <HeaderIcon glyph="refresh" onPress={() => DeviceEventEmitter.emit('dashboard_refresh_all')} />
-          <HeaderIcon glyph="fold" gap onPress={() => leavePlugin()} />
+          <HeaderIcon pencil={pencil} glyph="refresh" onPress={() => DeviceEventEmitter.emit('dashboard_refresh_all')} />
+          <HeaderIcon pencil={pencil} glyph="fold" gap onPress={() => leavePlugin()} />
         </View>
       </View>
       {!cfg && <Text style={ui.hint}>loading…</Text>}
@@ -252,6 +291,16 @@ function DashboardScreen(): React.JSX.Element {
         <Text style={ui.hint}>No zone. Configure the dashboard via ⚙ Settings.</Text>
       )}
       {cfg && page === 'stars' && <StarredPages folders={starFolders} nonce={nonce} font={fontFamily} s={ts.s} />}
+      {cfg && page === 'recent' && (
+        <RecentShelves
+          shelves={(home?.shelves ?? ['notes', 'docs', 'favourites']) as ShelfKind[]}
+          favPaths={(cfg.zones.find(z => z.type === 'favourites') as any)?.paths ?? []}
+          starFolders={starFolders}
+          nonce={nonce}
+          font={fontFamily}
+          s={ts.s}
+        />
+      )}
       {cfg && page === 'favourites' && <FavouritesPage paths={(cfg.zones.find(z => z.type === 'favourites') as any)?.paths ?? []} nonce={nonce} font={fontFamily} s={ts.s} />}
       {cfg && !page && focused && (
         <ScrollView style={{flex: 1}}>
@@ -264,11 +313,15 @@ function DashboardScreen(): React.JSX.Element {
           // The blocks themselves stay hidden; buttons open them full screen.
           <ScrollView style={{flex: 1}} contentContainerStyle={{flexGrow: 1}}>
             <View style={{flex: 1, justifyContent: 'space-between', paddingHorizontal: 6}}>
-              <HomeClock hour24={home.hour24} nonce={nonce} font={fontFamily} bold={home.clockBold} />
-              <View style={{flex: 1, justifyContent: 'center', paddingVertical: 20}}>
-                <Dock items={home.dock} onBlock={openBlock} onNewNote={setNewNote} font={fontFamily} />
+              {pencil ? (
+                <PencilClock hour24={home.hour24} nonce={nonce} font={fontFamily} bold={home.clockBold} nomad={nomad} />
+              ) : (
+                <HomeClock hour24={home.hour24} nonce={nonce} font={fontFamily} bold={home.clockBold} onDay={onDay} nomad={nomad} />
+              )}
+              <View style={{flex: 1, justifyContent: 'center', paddingVertical: nomad ? 10 : 20}}>
+                <Dock items={home.dock} onBlock={openBlock} onNewNote={setNewNote} font={fontFamily} look={look} nomad={nomad} />
               </View>
-              <RecentStrip count={home.recent} nonce={nonce} font={fontFamily} />
+              <RecentStrip count={home.recent} nonce={nonce} font={fontFamily} look={look} />
             </View>
           </ScrollView>
         ) : (

@@ -1,0 +1,14 @@
+
+/** Pencil sketch's library names some pictures differently; a button keeps its picture when the look changes. */
+const ALIAS: Record<string, string> = {
+  bible: 'faith', faith: 'bible', 'brain-bulb': 'ideas', ideas: 'brain-bulb', brain: 'brain-bulb', globe: 'browser', browser: 'globe',
+  lifter: 'workout', workout: 'lifter', lists: 'list', list: 'lists', palette: 'atelier', sparkle: 'sparkles', sparkles: 'sparkle',
+  starpage: 'starred', starred: 'starpage', star: 'favourites', favourites: 'star', planner: 'calendar', pen: 'newnote',
+};
+
+/** A button's built-in picture in a look (its own name, or the matching one under the other library's name). */
+export function lookIcon(look: LookId, name?: string): any {
+  if (!name) return undefined;
+  const set = ICONSETS[look] ?? {};
+  return set[name] ?? (ALIAS[name] ? set[ALIAS[name]] : undefined);
+}

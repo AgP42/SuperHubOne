@@ -174,7 +174,7 @@ export async function systemTemplates(): Promise<string[]> {
 }
 
 /** The user's own page templates: images anywhere in MyStyle (two folders deep),
- *  except SuperHub's and plugins' own folders and notebook covers. */
+ *  except SuperHub's, SuperHubOne's and plugins' own folders and notebook covers. */
 export async function myTemplates(): Promise<string[]> {
   const out: string[] = [];
   const skip = /^(\.|Plugins$|SuperHub$|Covers$)/;

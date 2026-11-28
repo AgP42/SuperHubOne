@@ -1,13 +1,13 @@
 {
-  "name": "SuperHub",
-  "pluginKey": "SuperHub",
-  "pluginID": "8yl3xfc8kyb4eo9m",
+  "name": "SuperHubOne",
+  "pluginKey": "SuperHubOne",
+  "pluginID": "js2zlw36v4pivx44",
   "jsMainPath": "index",
   "iconPath": "assets/icon.png",
-  "desc": "SuperHub is a calm home screen for Supernote: a framed clock, ten pencil-sketch buttons you name and point at anything (folders, notes, apps, a new note, a new typed document, Favourites, Starred pages, Keywords, Search), and your recent pages at a glance.\n\nOpen it: in a note, tap the plugin button in the toolbar and choose SuperHub. After that, tap the floating house on any screen. Set up your buttons with the gear at the top left.\n\nNeeds file access to show and open your files and save settings. No internet.\n\nBased on SuperDashboard by AgP42 (MIT licence): https://github.com/AgP42/SuperDashboard",
+  "desc": "SuperHubOne is a home screen for Supernote with seven looks to choose from: Pencil sketch, Minimal, Gamer, Orbit, Interface, Lattice and Ready. A clock (with this month's calendar on the Manta), ten buttons you name and point at anything (folders, notes, apps, a new note, a new typed document, Favourites, Starred pages, Keywords, Search, the Bookshelf), and your recent pages at a glance. It sets itself up for the Manta or the Nomad.\n\nOpen it: in a note, tap the plugin button in the toolbar and choose SuperHubOne. After that, tap the floating house on any screen. Choose a look and set up your buttons with the gear at the top left.\n\nNeeds file access to show and open your files and save settings. No internet.\n\nBased on SuperDashboard by AgP42 (MIT licence): https://github.com/AgP42/SuperDashboard",
   "author": "weedwhitesandwine",
-  "versionName": "1.0.1",
-  "versionCode": "2",
+  "versionName": "1.0.0",
+  "versionCode": "1",
   "uses-permissions": [
     "plugin.permission.FILE:READ",
     "plugin.permission.FILE:WRITE"

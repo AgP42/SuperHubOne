@@ -18,6 +18,7 @@ import {detectUnderlineLabels} from './src/underline';
 import {pageIdAt} from './src/notepage';
 import {cacheDir} from './src/paths';
 import {DIGITAL_FONT, DSEG7_BOLD_B64} from './src/fonts/dseg7';
+import {LOOK_FONTS} from './src/fonts/looks';
 
 const {DashboardNative} = NativeModules;
 
@@ -42,6 +43,8 @@ PluginManager.init();
 // both the dashboard and the Settings preview. Best-effort: on failure the
 // Digital clock falls back to monospace.
 DashboardNative?.registerFontBase64?.(DSEG7_BOLD_B64, DIGITAL_FONT).catch(() => {});
+// The looks' own fonts (Orbit, Interface, Lattice, Ready), each registered under its file name.
+for (const [family, b64] of Object.entries(LOOK_FONTS)) DashboardNative?.registerFontBase64?.(b64, family).catch(() => {});
 
 // The bubble is a pure function of whether the plugin view is REALLY on screen,
 // and AppState is the OS-level truth for that. (measureInWindow only sees
@@ -500,7 +503,7 @@ async function handleLassoToClip(kind) {
       createdAt: Date.now(),
     });
     blog(`[clip] added ${kind} ${id} p.${page} labels=${autoLabels.length}`);
-    ToastAndroid.show(autoLabels.length ? `✓ Added · ${autoLabels.join(', ')}` : '✓ Added to SuperHub', ToastAndroid.SHORT);
+    ToastAndroid.show(autoLabels.length ? `✓ Added · ${autoLabels.join(', ')}` : '✓ Added to SuperHubOne', ToastAndroid.SHORT);
 
     // Background OCR (opt-in): control is already back with the user (toast
     // shown, lasso dismissed). Recognize the CAPTURED strokes (the snapshot, not
@@ -543,7 +546,7 @@ async function handleLassoToClip(kind) {
 
 PluginManager.registerButton(1, ['NOTE', 'DOC'], {
   id: TOOLBAR_BTN,
-  name: 'SuperHub',
+  name: 'SuperHubOne',
   icon: Image.resolveAssetSource(require('./assets/icon.png')).uri,
   showType: 1,
 });
@@ -554,7 +557,7 @@ PluginManager.registerButton(1, ['NOTE', 'DOC'], {
 // captured via the text-selection buttons below instead.
 PluginManager.registerButton(2, ['NOTE', 'DOC'], {
   id: LASSO_BTN,
-  name: 'SuperHub Clip',
+  name: 'SuperHubOne Clip',
   icon: Image.resolveAssetSource(require('./assets/icon-clip.png')).uri,
   // Lasso data types that KEEP this button enabled: 0=stroke, 1=title,
   // 2=picture, 3=text, 4=link, 5=geometry. The firmware greys the button out if
@@ -569,7 +572,7 @@ PluginManager.registerButton(2, ['NOTE', 'DOC'], {
 // to-do is dashboard-only: no on-page mark, no live note sync (see handleLassoToClip).
 PluginManager.registerButton(2, ['NOTE', 'DOC'], {
   id: LASSO_TODO_BTN,
-  name: 'SuperHub To-do',
+  name: 'SuperHubOne To-do',
   icon: Image.resolveAssetSource(require('./assets/icon-todo.png')).uri,
   editDataTypes: [0, 1, 2, 3, 4, 5],
   showType: 0,
@@ -579,13 +582,13 @@ PluginManager.registerButton(2, ['NOTE', 'DOC'], {
 // PDF/EPUB text (they appear when you highlight text, like the digest button).
 PluginManager.registerButton(3, ['DOC'], {
   id: SEL_BTN,
-  name: 'SuperHub Clip',
+  name: 'SuperHubOne Clip',
   icon: Image.resolveAssetSource(require('./assets/icon-clip.png')).uri,
   showType: 0,
 });
 PluginManager.registerButton(3, ['DOC'], {
   id: SEL_TODO_BTN,
-  name: 'SuperHub To-do',
+  name: 'SuperHubOne To-do',
   icon: Image.resolveAssetSource(require('./assets/icon-todo.png')).uri,
   showType: 0,
 });

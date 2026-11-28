@@ -1,0 +1,65 @@
+{
+ "ChakraPetch-Light": {
+  "asc": 0.992,
+  "desc": 0.308,
+  "typoAsc": 0.992,
+  "winAsc": 1.248,
+  "lineGap": 0.0
+ },
+ "ChakraPetch-Medium": {
+  "asc": 0.992,
+  "desc": 0.308,
+  "typoAsc": 0.992,
+  "winAsc": 1.248,
+  "lineGap": 0.0
+ },
+ "IBMPlexMono-Medium": {
+  "asc": 1.025,
+  "desc": 0.275,
+  "typoAsc": 1.025,
+  "winAsc": 1.025,
+  "lineGap": 0.0
+ },
+ "IBMPlexMono-Regular": {
+  "asc": 1.025,
+  "desc": 0.275,
+  "typoAsc": 1.025,
+  "winAsc": 1.025,
+  "lineGap": 0.0
+ },
+ "Oxanium-Regular": {
+  "asc": 0.79,
+  "desc": 0.21,
+  "typoAsc": 0.79,
+  "winAsc": 1.0,
+  "lineGap": 0.25
+ },
+ "Oxanium-SemiBold": {
+  "asc": 0.79,
+  "desc": 0.21,
+  "typoAsc": 0.79,
+  "winAsc": 1.0,
+  "lineGap": 0.25
+ },
+ "PressStart2P-Regular": {
+  "asc": 1.0,
+  "desc": 0.0,
+  "typoAsc": 1.0,
+  "winAsc": 1.0,
+  "lineGap": 0.0
+ },
+ "Rajdhani-Medium": {
+  "asc": 0.93,
+  "desc": 0.346,
+  "typoAsc": 0.93,
+  "winAsc": 0.93,
+  "lineGap": 0.0
+ },
+ "Rajdhani-SemiBold": {
+  "asc": 0.93,
+  "desc": 0.346,
+  "typoAsc": 0.93,
+  "winAsc": 0.93,
+  "lineGap": 0.0
+ }
+}

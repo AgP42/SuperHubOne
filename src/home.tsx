@@ -10,16 +10,20 @@ import {PluginFileAPI} from 'sn-plugin-lib';
 import {DockItem, HomeConfig} from './config';
 import {readRecent} from './recent';
 import {createDoc, createNote, openFile, openFolder, launchApp} from './open';
-import {noteTitle, scanStars} from './scanner';
+import {noteTitle, recentModifiedFiles, scanStars} from './scanner';
 import {cacheDir} from './paths';
 import {setRoute} from './route';
-import {ICONS} from './icons';
+import {lookIcon} from './looks/icons';
+import type {LookId} from './config';
 
 /** Where people drop their own button pictures (PNG/JPG). */
-export const USER_ICON_DIR = '/storage/emulated/0/MyStyle/SuperHub/Icons';
+export const USER_ICON_DIR = '/storage/emulated/0/MyStyle/SuperHubOne/Icons';
 
-const FRAME = require('../assets/hub/frame.png');
-const PFRAME = require('../assets/hub/pframe.png');
+const FRAME = require('../assets/looks/pencil/frame.png');
+const PFRAME = require('../assets/looks/pencil/pframe.png');
+
+const TILE = '#ececec'; // the soft grey behind each icon and header button
+const HAIR = '#c8c8c8'; // thin card and page borders
 
 const {DashboardNative} = NativeModules;
 const INK = '#000000';
@@ -29,7 +33,7 @@ function log(m: string) {
   DashboardNative?.appendLog?.(`[home] ${m}`).catch(() => {});
 }
 
-function isoWeek(d: Date): number {
+export function isoWeek(d: Date): number {
   const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
   const day = t.getUTCDay() || 7;
   t.setUTCDate(t.getUTCDate() + 4 - day);
@@ -37,16 +41,16 @@ function isoWeek(d: Date): number {
   return Math.ceil(((t.getTime() - y0.getTime()) / 86400000 + 1) / 7);
 }
 
-const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+export const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 // ---- Clock ----------------------------------------------------------------
-export function HomeClock({hour24, nonce, font, bold}: {hour24: boolean; nonce: number; font?: string; bold?: boolean}) {
+/** The current time (repainted once a minute, on the minute: e-ink) and the battery. */
+export function useNow(nonce: number) {
   const [now, setNow] = useState(() => new Date());
   const [bat, setBat] = useState<{level: number; charging: boolean} | null>(null);
   useEffect(() => {
     setNow(new Date());
-    // e-ink: repaint once a minute, on the minute
     let iv: ReturnType<typeof setInterval> | undefined;
     const to = setTimeout(() => {
       setNow(new Date());
@@ -58,7 +62,10 @@ export function HomeClock({hour24, nonce, font, bold}: {hour24: boolean; nonce: 
       if (iv) clearInterval(iv);
     };
   }, [nonce]);
-  const ff = font ? {fontFamily: font} : null;
+  return {now, bat};
+}
+
+function timeParts(now: Date, hour24: boolean) {
   let h = now.getHours();
   const m = String(now.getMinutes()).padStart(2, '0');
   let ampm = '';
@@ -66,21 +73,101 @@ export function HomeClock({hour24, nonce, font, bold}: {hour24: boolean; nonce: 
     ampm = h < 12 ? ' am' : ' pm';
     h = h % 12 || 12;
   }
-  const time = `${hour24 ? String(h).padStart(2, '0') : h}:${m}`;
-  const meta = [`Week ${isoWeek(now)}`, bat && bat.level >= 0 ? `Battery ${bat.level}%${bat.charging ? ' ⚡' : ''}` : null]
-    .filter(Boolean)
-    .join('   ·   ');
+  return {time: `${hour24 ? String(h).padStart(2, '0') : h}:${m}`, ampm};
+}
+
+function metaLine(now: Date, bat: {level: number; charging: boolean} | null) {
+  return [`Week ${isoWeek(now)}`, bat && bat.level >= 0 ? `Battery ${bat.level}%${bat.charging ? ' ⚡' : ''}` : null].filter(Boolean).join('   ·   ');
+}
+
+/** Minimal's clock: time, date, week and battery beside this month's calendar. On the Nomad
+ *  everything is a little smaller so the calendar still fits. */
+export function HomeClock({hour24, nonce, font, bold, onDay, nomad}: {hour24: boolean; nonce: number; font?: string; bold?: boolean; onDay?: (d: Date) => void; nomad?: boolean}) {
+  const {now, bat} = useNow(nonce);
+  const ff = font ? {fontFamily: font} : null;
+  const {time, ampm} = timeParts(now, hour24);
+  const z = nomad ? {m: 20, t: 104, lh: 112, d: 22, meta: 13, pv: 20, ph: 22, gap: 18, cell: 33} : {m: 26, t: 140, lh: 150, d: 27, meta: 15, pv: 24, ph: 28, gap: 22, cell: 40};
+  return (
+    <View style={{marginHorizontal: z.m, marginTop: 14, borderWidth: 1.5, borderColor: HAIR, borderRadius: 28, paddingVertical: z.pv, paddingHorizontal: z.ph, flexDirection: 'row', alignItems: 'center'}}>
+      <View style={{flex: 1}}>
+        <Text style={[{fontSize: z.t, fontWeight: bold ? '600' : '200', color: INK, letterSpacing: bold ? -2 : -5, lineHeight: z.lh}, ff]} numberOfLines={1}>
+          {time}
+          {ampm ? <Text style={{fontSize: z.t / 4}}>{ampm}</Text> : null}
+        </Text>
+        <Text style={[{fontSize: z.d, fontWeight: '300', color: INK, marginTop: 2}, ff]} numberOfLines={1}>
+          {DAYS[now.getDay()]}, {now.getDate()} {MONTHS[now.getMonth()]}
+        </Text>
+        <Text style={[{fontSize: z.meta, color: GREY, marginTop: 10, letterSpacing: 2}, ff]} numberOfLines={1}>{metaLine(now, bat).toUpperCase()}</Text>
+      </View>
+      <View style={{width: 1.5, alignSelf: 'stretch', backgroundColor: '#dddddd', marginHorizontal: z.gap}} />
+      <MonthGrid now={now} font={font} onDay={onDay} cell={z.cell} />
+    </View>
+  );
+}
+
+/** Pencil sketch's clock: time, date, week and battery inside a hand-drawn frame. Smaller text on the
+ *  Nomad, where the frame is smaller, so the week and battery line stays inside it. */
+export function PencilClock({hour24, nonce, font, bold, nomad}: {hour24: boolean; nonce: number; font?: string; bold?: boolean; nomad?: boolean}) {
+  const {now, bat} = useNow(nonce);
+  const ff = font ? {fontFamily: font} : null;
+  const {time, ampm} = timeParts(now, hour24);
+  const z = nomad ? {t: 96, lh: 108, d: 22, meta: 16} : {t: 124, lh: 140, d: 26, meta: 17};
   return (
     <View style={{alignSelf: 'center', width: '92%', aspectRatio: 1720 / 600, alignItems: 'center', justifyContent: 'center', marginTop: 4}}>
       <Image source={FRAME} style={{position: 'absolute', top: 0, left: 0, width: '100%', height: '100%'}} resizeMode="stretch" fadeDuration={0} />
-      <Text style={[{fontSize: 124, fontWeight: bold ? '700' : '200', color: INK, letterSpacing: bold ? -1 : -2, lineHeight: 140}, ff]}>
+      <Text style={[{fontSize: z.t, fontWeight: bold ? '700' : '200', color: INK, letterSpacing: bold ? -1 : -2, lineHeight: z.lh}, ff]}>
         {time}
-        {ampm ? <Text style={{fontSize: 40}}>{ampm}</Text> : null}
+        {ampm ? <Text style={{fontSize: z.t / 3}}>{ampm}</Text> : null}
       </Text>
-      <Text style={[{fontSize: 26, fontWeight: '600', color: INK, marginTop: 2}, ff]}>
+      <Text style={[{fontSize: z.d, fontWeight: '600', color: INK, marginTop: 2}, ff]}>
         {DAYS[now.getDay()]} {now.getDate()} {MONTHS[now.getMonth()]}
       </Text>
-      <Text style={[{fontSize: 17, color: GREY, marginTop: 6, letterSpacing: 1}, ff]}>{meta}</Text>
+      <Text style={[{fontSize: z.meta, color: GREY, marginTop: 6, letterSpacing: 1}, ff]}>{metaLine(now, bat)}</Text>
+    </View>
+  );
+}
+
+/** This month as a small calendar: weeks Monday to Sunday, today as a black circle,
+ *  weekends grey. Tapping a day calls onDay (the home screen opens that day's notebook). */
+function MonthGrid({now, font, onDay, cell = 40}: {now: Date; font?: string; onDay?: (d: Date) => void; cell?: number}) {
+  const ff = font ? {fontFamily: font} : null;
+  const y = now.getFullYear();
+  const m = now.getMonth();
+  const lead = (new Date(y, m, 1).getDay() + 6) % 7; // Monday first
+  const days = new Date(y, m + 1, 0).getDate();
+  const cells: (number | null)[] = [...Array(lead).fill(null), ...Array.from({length: days}, (_, i) => i + 1)];
+  while (cells.length % 7) cells.push(null);
+  const weeks = Array.from({length: cells.length / 7}, (_, w) => cells.slice(w * 7, w * 7 + 7));
+  return (
+    <View style={{width: cell * 7}}>
+      <Text style={[{fontSize: 20, fontWeight: '500', color: INK, marginBottom: 6, marginLeft: 4}, ff]}>{MONTHS[m]}</Text>
+      <View style={{flexDirection: 'row'}}>
+        {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((l, i) => (
+          <Text key={i} style={[{width: cell, textAlign: 'center', fontSize: 13, fontWeight: '500', color: GREY, marginBottom: 4}, ff]}>
+            {l}
+          </Text>
+        ))}
+      </View>
+      {weeks.map((wk, w) => (
+        <View key={w} style={{flexDirection: 'row'}}>
+          {wk.map((d, i) => {
+            const today = d === now.getDate();
+            return (
+              <TouchableOpacity
+                key={i}
+                disabled={!d || !onDay}
+                onPress={() => d && onDay?.(new Date(y, m, d))}
+                style={{width: cell, height: cell, alignItems: 'center', justifyContent: 'center'}}>
+                {d ? (
+                  <View style={{width: cell - 6, height: cell - 6, borderRadius: cell, backgroundColor: today ? INK : 'transparent', alignItems: 'center', justifyContent: 'center'}}>
+                    <Text style={[{fontSize: 17, color: today ? '#ffffff' : i > 4 ? GREY : INK}, ff]}>{d}</Text>
+                  </View>
+                ) : null}
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      ))}
     </View>
   );
 }
@@ -88,8 +175,7 @@ export function HomeClock({hour24, nonce, font, bold}: {hour24: boolean; nonce: 
 // ---- Icon grid -------------------------------------------------------------
 /** Today's notebook in a folder of dated notebooks (<root>/YYYY/YYYY-MM-DD.note), on page 2;
  *  else <root>/<folder name> YYYY.note; else the folder itself. */
-async function openToday(root: string) {
-  const d = new Date();
+export async function openToday(root: string, d: Date = new Date()) {
   const ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const day = `${root}/${d.getFullYear()}/${ymd}.note`;
   const ok = await DashboardNative?.fileExists?.(day).catch(() => false);
@@ -111,36 +197,55 @@ export function pressDock(d: DockItem, onBlock: (b: string) => void, onNewNote?:
   else onBlock(d.block);
 }
 
-/** A button's picture: its sketch icon, or the old round glyph when it has none. */
-export function DockPicture({d, size}: {d: DockItem; size: number}) {
-  const src = d.icon ? (d.icon.startsWith('/') ? {uri: 'file://' + d.icon} : ICONS[d.icon]) : undefined;
-  if (!src && d.kind === 'none')
+/** A button's picture in Pencil sketch (the sketch alone) or Minimal (a line icon on a soft tile). */
+export function DockPicture({d, size, look = 'minimal'}: {d: DockItem; size: number; look?: LookId}) {
+  const own = d.icon?.startsWith('/');
+  const src = own ? {uri: 'file://' + d.icon} : lookIcon(look, d.icon);
+  if (look === 'pencil') {
+    if (src) return <Image source={src} style={{width: size, height: size}} resizeMode="contain" fadeDuration={0} />;
     return (
       <View style={{width: size, height: size, alignItems: 'center', justifyContent: 'center'}}>
-        <View style={{width: size * 0.7, height: size * 0.7, borderRadius: 12, borderWidth: 2, borderStyle: 'dashed', borderColor: '#9a9a9a', alignItems: 'center', justifyContent: 'center'}}>
-          <Text style={{fontSize: size * 0.3, color: '#9a9a9a'}}>+</Text>
+        <View style={{width: size * 0.7, height: size * 0.7, borderRadius: d.kind === 'none' ? 12 : size, borderWidth: d.kind === 'none' ? 2 : 2.5, borderStyle: d.kind === 'none' ? 'dashed' : 'solid', borderColor: d.kind === 'none' ? '#9a9a9a' : INK, alignItems: 'center', justifyContent: 'center'}}>
+          <Text style={{fontSize: size * 0.3, color: d.kind === 'none' ? '#9a9a9a' : INK}}>{d.kind === 'none' ? '+' : d.glyph}</Text>
         </View>
       </View>
     );
-  if (src) return <Image source={src} style={{width: size, height: size}} resizeMode="contain" fadeDuration={0} />;
-  return (
-    <View style={{width: size, height: size, alignItems: 'center', justifyContent: 'center'}}>
-      <View style={{width: size * 0.7, height: size * 0.7, borderRadius: size, borderWidth: 2.5, borderColor: INK, alignItems: 'center', justifyContent: 'center'}}>
-        <Text style={{fontSize: size * 0.3, color: INK}}>{d.glyph}</Text>
+  }
+  const tile = {width: size, height: size, borderRadius: size * 0.28, alignItems: 'center' as const, justifyContent: 'center' as const};
+  if (!src && d.kind === 'none')
+    return (
+      <View style={[tile, {borderWidth: 2, borderStyle: 'dashed', borderColor: '#b0b0b0'}]}>
+        <Text style={{fontSize: size * 0.34, color: '#9a9a9a', fontWeight: '200'}}>+</Text>
       </View>
+    );
+  // built-in icons are line glyphs on a soft tile; people's own pictures fill the tile
+  if (src)
+    return (
+      <View style={[tile, {backgroundColor: TILE, overflow: 'hidden'}]}>
+        <Image source={src} style={own ? {width: size, height: size} : {width: size * 0.5, height: size * 0.5}} resizeMode={own ? 'cover' : 'contain'} fadeDuration={0} />
+      </View>
+    );
+  return (
+    <View style={[tile, {backgroundColor: TILE}]}>
+      <Text style={{fontSize: size * 0.34, color: INK}}>{d.glyph}</Text>
     </View>
   );
 }
 
-/** The home buttons: rows of five pencil-sketch icons with their names. */
-export function Dock({items, onBlock, onNewNote, font}: {items: DockItem[]; onBlock: (b: string) => void; onNewNote?: (d: Extract<DockItem, {kind: 'create'}>) => void; font?: string}) {
+/** The home buttons: two rows of five, Pencil sketch or Minimal. Same physical size on both tablets
+ *  (device units), except Minimal's tiles, which shrink a little on the Nomad. */
+export function Dock({items, onBlock, onNewNote, font, look = 'minimal', nomad}: {items: DockItem[]; onBlock: (b: string) => void; onNewNote?: (d: Extract<DockItem, {kind: 'create'}>) => void; font?: string; look?: LookId; nomad?: boolean}) {
   const ff = font ? {fontFamily: font} : null;
+  const pencil = look === 'pencil';
+  const size = pencil ? (nomad ? 128 : 140) : nomad ? 96 : 116;
   return (
-    <View style={{flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 6}}>
+    <View style={{flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: pencil || nomad ? 6 : 20}}>
       {items.map((d, i) => (
-        <TouchableOpacity key={i} onPress={() => pressDock(d, onBlock, onNewNote)} style={{width: '20%', alignItems: 'center', paddingVertical: 14}}>
-          <DockPicture d={d} size={140} />
-          <Text style={[{fontSize: 20, fontWeight: '600', color: INK, marginTop: 8}, ff]} numberOfLines={1}>
+        <TouchableOpacity key={i} onPress={() => pressDock(d, onBlock, onNewNote)} style={{width: '20%', alignItems: 'center', paddingVertical: nomad ? 10 : 14}}>
+          <DockPicture d={d} size={size} look={look} />
+          <Text
+            style={[pencil ? {fontSize: nomad ? 18 : 20, fontWeight: '600', color: INK, marginTop: 8} : {fontSize: nomad ? 16 : 18, fontWeight: '400', color: '#222222', marginTop: nomad ? 10 : 12}, ff]}
+            numberOfLines={1}>
             {d.label || (d.kind === 'none' ? 'Set up' : '')}
           </Text>
         </TouchableOpacity>
@@ -150,7 +255,7 @@ export function Dock({items, onBlock, onNewNote, font}: {items: DockItem[]; onBl
 }
 
 // ---- Recent page previews ---------------------------------------------------
-interface Thumb {
+export interface Thumb {
   path: string;
   mtime: number;
   png?: string;
@@ -204,7 +309,7 @@ async function pagePreview(path: string, mtime: number, page0 = -1): Promise<str
   }
 }
 
-function ago(ms: number): string {
+export function ago(ms: number): string {
   if (!ms) return '';
   const min = Math.round((Date.now() - ms) / 60000);
   if (min < 2) return 'just now';
@@ -215,7 +320,8 @@ function ago(ms: number): string {
   return d === 1 ? 'yesterday' : `${d} days ago`;
 }
 
-export function RecentStrip({count, nonce, font}: {count: number; nonce: number; font?: string}) {
+/** The most recent notes and documents with their modified time, page previews filled in one at a time. */
+export function useRecentThumbs(count: number, nonce: number): Thumb[] | null {
   const [items, setItems] = useState<Thumb[] | null>(null);
   const [tick, setTick] = useState(0);
   useEffect(() => {
@@ -224,6 +330,7 @@ export function RecentStrip({count, nonce, font}: {count: number; nonce: number;
   }, []);
   useEffect(() => {
     let alive = true;
+    if (count <= 0) return;
     (async () => {
       const paths = (await readRecent()).slice(0, count);
       const base: Thumb[] = await Promise.all(paths.map(async p => ({path: p, mtime: await mtimeOf(p)})));
@@ -240,28 +347,46 @@ export function RecentStrip({count, nonce, font}: {count: number; nonce: number;
       alive = false;
     };
   }, [count, nonce, tick]);
+  return items;
+}
+
+/** The page preview inside a frame, or the file type while there is none. */
+export function ThumbFace({t, size = 34}: {t: Thumb; size?: number}) {
+  return t.png ? (
+    <Image source={{uri: 'file://' + t.png}} style={{width: '100%', height: '100%'}} resizeMode="cover" resizeMethod="resize" fadeDuration={0} />
+  ) : (
+    <Text style={{fontSize: size, color: '#9a9a9a', fontWeight: '300'}}>{/\.pdf$/i.test(t.path) ? 'PDF' : /\.epub$/i.test(t.path) ? 'EPUB' : '…'}</Text>
+  );
+}
+
+/** Pencil sketch's and Minimal's recent pages along the bottom of the home screen. */
+export function RecentStrip({count, nonce, font, look = 'minimal'}: {count: number; nonce: number; font?: string; look?: LookId}) {
+  const items = useRecentThumbs(count, nonce);
   if (count <= 0) return null;
   const ff = font ? {fontFamily: font} : null;
+  const pencil = look === 'pencil';
   return (
-    <View style={{marginBottom: 18, paddingHorizontal: 14}}>
-      <Text style={[{fontSize: 15, fontWeight: '700', letterSpacing: 3, color: INK, marginBottom: 10, marginLeft: 4}, ff]}>RECENT</Text>
+    <View style={{marginBottom: pencil ? 18 : 30, paddingHorizontal: pencil ? 14 : 30}}>
+      <Text style={[pencil ? {fontSize: 15, fontWeight: '700', letterSpacing: 3, color: INK, marginBottom: 10, marginLeft: 4} : {fontSize: 14, fontWeight: '500', letterSpacing: 3, color: GREY, marginBottom: 14, marginLeft: 2}, ff]}>RECENT</Text>
       {items === null && <Text style={{color: GREY, fontSize: 15, marginLeft: 4}}>loading…</Text>}
       {items && items.length === 0 && <Text style={{color: GREY, fontSize: 15, marginLeft: 4}}>No recent notes.</Text>}
       <View style={{flexDirection: 'row'}}>
         {(items ?? []).map((t, i) => (
           <TouchableOpacity key={t.path} style={{flex: 1, marginLeft: i ? 14 : 0, maxWidth: `${100 / count}%`}} onPress={() => openFile(t.path, 0)}>
-            {/* the page sits inside a light pencil frame (pframe.png: 400 x 520, opening 42 px in) */}
-            <View style={{aspectRatio: 400 / 520}}>
-              <Image source={PFRAME} style={{position: 'absolute', top: 0, left: 0, width: '100%', height: '100%'}} resizeMode="stretch" fadeDuration={0} />
-              <View style={{position: 'absolute', left: '10.5%', right: '10.5%', top: '8.1%', bottom: '8.1%', overflow: 'hidden', backgroundColor: '#ffffff', alignItems: 'center', justifyContent: 'center'}}>
-                {t.png ? (
-                  <Image source={{uri: 'file://' + t.png}} style={{width: '100%', height: '100%'}} resizeMode="cover" resizeMethod="resize" fadeDuration={0} />
-                ) : (
-                  <Text style={{fontSize: 40, color: '#9a9a9a'}}>{/\.pdf$/i.test(t.path) ? 'PDF' : /\.epub$/i.test(t.path) ? 'EPUB' : '…'}</Text>
-                )}
+            {pencil ? (
+              // the page sits inside a light pencil frame (pframe.png: 400 x 520, opening 42 px in)
+              <View style={{aspectRatio: 400 / 520}}>
+                <Image source={PFRAME} style={{position: 'absolute', top: 0, left: 0, width: '100%', height: '100%'}} resizeMode="stretch" fadeDuration={0} />
+                <View style={{position: 'absolute', left: '10.5%', right: '10.5%', top: '8.1%', bottom: '8.1%', overflow: 'hidden', backgroundColor: '#ffffff', alignItems: 'center', justifyContent: 'center'}}>
+                  <ThumbFace t={t} size={40} />
+                </View>
               </View>
-            </View>
-            <Text style={[{fontSize: 16, fontWeight: '600', color: INK, marginTop: 7}, ff]} numberOfLines={1}>
+            ) : (
+              <View style={{aspectRatio: 0.75, borderWidth: 1, borderColor: HAIR, borderRadius: 16, overflow: 'hidden', backgroundColor: '#ffffff', alignItems: 'center', justifyContent: 'center'}}>
+                <ThumbFace t={t} />
+              </View>
+            )}
+            <Text style={[pencil ? {fontSize: 16, fontWeight: '600', color: INK, marginTop: 7} : {fontSize: 15, fontWeight: '500', color: INK, marginTop: 10}, ff]} numberOfLines={1}>
               {noteTitle(t.path)}
             </Text>
             <Text style={[{fontSize: 13, color: GREY, marginTop: 1}, ff]} numberOfLines={1}>
@@ -442,3 +567,144 @@ export function blockMatches(block: string, z: {type: string; title?: string}): 
 }
 
 export type {HomeConfig};
+
+// ---- Bookshelf: shelves of covers the user chooses ---------------------------
+const DOC_EXT = /\.(pdf|epub|doc|docx|txt|cbz|fb2|xps)$/i;
+const PER_SHELF = 5; // five covers fit across the page, so shelves don't scroll
+
+export type ShelfKind = 'notes' | 'docs' | 'favourites' | 'starred';
+export const SHELF_TITLES: Record<ShelfKind, string> = {
+  notes: 'Recently opened notes',
+  docs: 'Recently read',
+  favourites: 'Favourites',
+  starred: 'Starred pages',
+};
+
+interface Book {
+  key: string;
+  path: string;
+  mtime: number;
+  page0: number; // page to preview (0-based, -1 = last)
+  openPage: number; // page to open (1-based, 0 = where you left off)
+  png?: string;
+}
+
+const isFolderPath = (p: string) => !/\.[a-z0-9]{2,5}$/i.test(p);
+
+function Cover({b, font, s}: {b: Book; font?: string; s: number}) {
+  const ff = font ? {fontFamily: font} : null;
+  const t = Math.min(s, 1.0);
+  if (isFolderPath(b.path) || DOC_EXT.test(b.path)) {
+    const folder = isFolderPath(b.path);
+    return (
+      <View style={{aspectRatio: 0.75, backgroundColor: folder ? '#5a5a5a' : '#3a3a3a', borderLeftWidth: 10, borderColor: '#1e1e1e', padding: 16, justifyContent: 'space-between'}}>
+        <Text style={[{fontSize: 22 * t, fontWeight: '600', color: '#ffffff', lineHeight: 28 * t}, ff]} numberOfLines={6}>
+          {folder ? b.path.substring(b.path.lastIndexOf('/') + 1) : noteTitle(b.path)}
+        </Text>
+        <Text style={{fontSize: 13, letterSpacing: 3, color: '#cccccc'}}>{folder ? 'FOLDER' : (b.path.match(/\.([a-z0-9]+)$/i)?.[1] ?? '').toUpperCase()}</Text>
+      </View>
+    );
+  }
+  return (
+    <View style={{aspectRatio: 0.75, backgroundColor: '#ffffff', borderWidth: 1.5, borderColor: '#444444', overflow: 'hidden', alignItems: 'center', justifyContent: 'center'}}>
+      {b.png ? (
+        <Image source={{uri: 'file://' + b.png}} style={{width: '100%', height: '100%'}} resizeMode="cover" resizeMethod="resize" fadeDuration={0} />
+      ) : (
+        <Text style={[{fontSize: 18 * s, color: GREY, padding: 10, textAlign: 'center'}, ff]}>{noteTitle(b.path)}</Text>
+      )}
+    </View>
+  );
+}
+
+/** One shelf: covers standing on a dark plank, its name on a black label, scrolling sideways. */
+function Shelf({title, books, font, s}: {title: string; books: Book[] | null; font?: string; s: number}) {
+  const ff = font ? {fontFamily: font} : null;
+  return (
+    <View style={{marginBottom: 54}}>
+      <View style={{flexDirection: 'row', paddingHorizontal: 30, alignItems: 'flex-end', minHeight: 230}}>
+        {books === null && <Text style={[{fontSize: 17 * s, color: GREY, marginBottom: 20}, ff]}>loading…</Text>}
+        {books?.length === 0 && <Text style={[{fontSize: 17 * s, color: GREY, marginBottom: 20}, ff]}>Nothing here yet.</Text>}
+        {books?.map(b => (
+          <TouchableOpacity key={b.key} onPress={() => (isFolderPath(b.path) ? openFolder(b.path) : openFile(b.path, b.openPage))} style={{width: '17.6%', marginRight: '3%'}}>
+            <Cover b={b} font={font} s={s} />
+            <View style={{position: 'absolute', right: -4, top: 4, bottom: -4, width: 4, backgroundColor: '#bdbdbd'}} />
+          </TouchableOpacity>
+        ))}
+      </View>
+      <View style={{height: 22, backgroundColor: '#5a5a5a', borderBottomWidth: 6, borderColor: '#3a3a3a', marginTop: -4}} />
+      <View style={{position: 'absolute', left: 44, bottom: -28, backgroundColor: '#111111', paddingVertical: 5, paddingHorizontal: 16}}>
+        <Text style={[{fontSize: 17 * Math.min(s, 1.3), color: '#ffffff', letterSpacing: 1}, ff]}>{title}</Text>
+      </View>
+    </View>
+  );
+}
+
+async function booksFor(kind: ShelfKind, favPaths: string[], starFolders: string[]): Promise<Book[]> {
+  if (kind === 'favourites') {
+    return Promise.all(favPaths.slice(0, PER_SHELF).map(async p => ({key: p, path: p, mtime: await mtimeOf(p), page0: 0, openPage: 0})));
+  }
+  if (kind === 'starred') {
+    const res = await scanStars(starFolders.length ? starFolders : ['/storage/emulated/0/Note'], 'off', false);
+    const out: Book[] = [];
+    for (const n of res.notes) for (const pg of n.pages) out.push({key: `${n.file}#${pg.page}`, path: n.file, mtime: n.mtime, page0: pg.page - 1, openPage: pg.page});
+    return out.slice(0, PER_SHELF);
+  }
+  let paths: string[] = [];
+  try {
+    paths = await recentModifiedFiles(PER_SHELF * 4);
+  } catch {
+    paths = await readRecent().catch(() => []);
+  }
+  const want = kind === 'notes' ? (p: string) => /\.note$/i.test(p) : (p: string) => DOC_EXT.test(p);
+  const picked = paths.filter(want).slice(0, PER_SHELF);
+  return Promise.all(picked.map(async p => ({key: p, path: p, mtime: await mtimeOf(p), page0: -1, openPage: 0})));
+}
+
+/** The Bookshelf page: the shelves the user chose in settings, in their order. */
+export function RecentShelves({shelves, favPaths, starFolders, nonce, font, s = 1}: {shelves: ShelfKind[]; favPaths: string[]; starFolders: string[]; nonce: number; font?: string; s?: number}) {
+  const [books, setBooks] = useState<Record<string, Book[] | null>>({});
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const sub = DeviceEventEmitter.addListener('dashboard_refresh_all', () => setTick(t => t + 1));
+    return () => sub.remove();
+  }, []);
+  useEffect(() => {
+    let alive = true;
+    const withTimeout = <T,>(p: Promise<T>, ms: number, fallback: T) => Promise.race([p, new Promise<T>(r => setTimeout(() => r(fallback), ms))]);
+    // each shelf loads on its own, so one slow source can't hold up the others
+    shelves.forEach(k => {
+      (async () => {
+        log(`shelf ${k}: start`);
+        let list: Book[] = [];
+        try {
+          list = await withTimeout(booksFor(k, favPaths, starFolders), 15000, [] as Book[]);
+        } catch (e: any) {
+          log(`shelf ${k} failed: ${e?.message}`);
+        }
+        log(`shelf ${k}: ${list.length} covers`);
+        if (!alive) return;
+        setBooks(cur => ({...cur, [k]: list}));
+        // previews one at a time: rendering pages is heavy on the tablet
+        for (const b of list) {
+          if (isFolderPath(b.path) || DOC_EXT.test(b.path)) continue;
+          const png = await withTimeout(pagePreview(b.path, b.mtime, b.page0), 10000, undefined);
+          if (!alive) return;
+          if (png) setBooks(cur => ({...cur, [k]: (cur[k] ?? []).map(x => (x.key === b.key ? {...x, png} : x))}));
+        }
+      })();
+    });
+    return () => {
+      alive = false;
+    };
+  }, [nonce, tick, shelves.join('|'), favPaths.join('|'), starFolders.join('|')]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ff = font ? {fontFamily: font} : null;
+  return (
+    <ScrollView style={{flex: 1, backgroundColor: '#ffffff'}} contentContainerStyle={{paddingTop: 16, paddingBottom: 60}}>
+      <Text style={[{fontSize: 34, fontWeight: '300', color: INK, marginLeft: 30, marginBottom: 26}, ff]}>Bookshelf</Text>
+      {shelves.length === 0 && <Text style={[{fontSize: 18, color: GREY, marginLeft: 30}, ff]}>No shelves chosen. Pick them in SuperHub settings → Bookshelf.</Text>}
+      {shelves.map(k => (
+        <Shelf key={k} title={SHELF_TITLES[k]} books={books[k] ?? null} font={font} s={s} />
+      ))}
+    </ScrollView>
+  );
+}

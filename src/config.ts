@@ -1,6 +1,6 @@
 /**
  * Dashboard configuration: schema, defaults, load/save, named profiles.
- * Stored at MyStyle/Plugins/SuperHub/config.json (older MyStyle/Dashboard/ is a
+ * Stored at MyStyle/Plugins/SuperHubOne/config.json (older MyStyle/Dashboard/ is a
  * read-only fallback). Read/written via the native reader/writer (fetch caches
  * file:// URLs → stale config; the SDK has no writeFile). The wizard writes it;
  * advanced users can hand-edit the same JSON.
@@ -11,10 +11,10 @@ import {AppItem} from './apps';
 
 const {DashboardNative} = NativeModules;
 
-const CONFIG_PATH = '/storage/emulated/0/MyStyle/Plugins/SuperHub/config.json';
+const CONFIG_PATH = '/storage/emulated/0/MyStyle/Plugins/SuperHubOne/config.json';
 /** A second copy written with every save, used when config.json is missing or unreadable
  *  (e.g. half-synced), so a bad read never starts the user from blank buttons. */
-const BACKUP_PATH = '/storage/emulated/0/MyStyle/Plugins/SuperHub/config.backup.json';
+const BACKUP_PATH = '/storage/emulated/0/MyStyle/Plugins/SuperHubOne/config.backup.json';
 
 /** Max recent files a block can show. We rebuild the recent list ourselves from
  *  file mtime (the device's /Recent is out of scope on current firmware), so the
@@ -221,10 +221,10 @@ export type DockItem = (
    *  recognition notebook. doc = a typed document (.doc) in the Supernote's document editor instead. ask (default
    *  true) = show the New note screen to choose name, folder, style and recognition each time. */
   | {kind: 'create'; label: string; glyph: string; folder: string; template?: string; recognition?: boolean; doc?: boolean; landscape?: boolean; ask?: boolean}
-  | {kind: 'block'; label: string; glyph: string; block: 'stars' | 'keywords' | 'favourites' | 'clips' | 'todo' | 'search'}
+  | {kind: 'block'; label: string; glyph: string; block: 'stars' | 'keywords' | 'favourites' | 'clips' | 'todo' | 'search' | 'recent' | 'settings' | 'close'}
 ) & {
-  /** The picture: a built-in icon name (assets/hub/icons, without .png) or the full path of the
-   *  user's own PNG/JPG in MyStyle/SuperHub/Icons. */
+  /** The picture: a built-in icon name (assets/looks/<look>/icons, without .png) or the full path of the
+   *  user's own PNG/JPG in MyStyle/SuperHubOne/Icons. */
   icon?: string;
 };
 
@@ -240,7 +240,21 @@ export interface HomeConfig {
   hour24: boolean;
   /** Clock digits in bold instead of the thin face. */
   clockBold?: boolean;
+  /** Which look the home screen wears. */
+  look?: LookId;
+  /** Which tablet layout to use: 'auto' reads the screen size. */
+  screen?: ScreenChoice;
+  /** The first-time set-up (choose a look) has been done. */
+  setupDone?: boolean;
+  /** Gamer: show each console button's name beside it (false = buttons only). */
+  labels?: boolean;
+  /** What each of the Bookshelf page's three shelves shows: notes, docs, favourites or starred. */
+  shelves?: string[];
 }
+
+export type LookId = 'pencil' | 'minimal' | 'gamer' | 'orbit' | 'interface' | 'lattice' | 'ready';
+export const LOOK_IDS: LookId[] = ['pencil', 'minimal', 'gamer', 'orbit', 'interface', 'lattice', 'ready'];
+export type ScreenChoice = 'auto' | 'manta' | 'nomad';
 
 // Plain text symbols only: emoji-style ones (♥ ✂ ✉) render as filled grey blobs on the Manta.
 export const DOCK_GLYPHS = ['✎', '▤', '▦', '☑', '★', '☆', '♡', '#', '◆', '◇', '●', '○', '▲', '✦', '☰', '⌂'];
@@ -253,6 +267,11 @@ export const DEFAULT_HOME: HomeConfig = {
   recent: 5,
   hour24: true,
   clockBold: true,
+  look: 'minimal',
+  screen: 'auto',
+  setupDone: false,
+  labels: true,
+  shelves: ['notes', 'docs', 'favourites'],
   // A few things every Supernote has, then empty slots the user fills in Settings.
   dock: [
     {kind: 'create', label: 'New note', glyph: '+', icon: 'newnote', folder: '/storage/emulated/0/Note'},
@@ -297,7 +316,7 @@ export interface DashboardConfig {
   clipBacklink?: boolean;
   /** MyStyle/fonts .ttf/.otf path for an OCR'd clip pasted as a text box; '' / undefined = the note's default font. */
   clipFontPath?: string;
-  /** Write the debug log to MyStyle/Plugins/SuperHub/SuperHub_log.txt (off by default). */
+  /** Write the debug log to MyStyle/Plugins/SuperHubOne/SuperHubOne_log.txt (off by default). */
   debugLog?: boolean;
   zones: Zone[];
 }
@@ -373,6 +392,24 @@ export async function loadConfig(): Promise<DashboardConfig> {
     text = null;
   }
   if (!text) text = await readJson(BACKUP_PATH);
+  // First open: start from an existing SuperHub's settings (buttons, favourites, clips...) when there is one,
+  // in the look that SuperHub had. The look gallery still opens, so the choice can be changed.
+  let from: string | null = null;
+  if (!text)
+    for (const [dir, look] of [['SuperHub', 'pencil'], ['SuperHub-v2', 'minimal'], ['SuperHub-v3', 'gamer']] as const) {
+      const old = await readJson(`/storage/emulated/0/MyStyle/Plugins/${dir}/config.json`);
+      if (old) {
+        try {
+          const raw = JSON.parse(old);
+          if (raw?.home) {
+            raw.home = {...raw.home, look, setupDone: false};
+            text = JSON.stringify(raw);
+            from = dir;
+            break;
+          }
+        } catch {}
+      }
+    }
   let cfg = DEFAULT_CONFIG;
   if (text) {
     try {
@@ -389,6 +426,7 @@ export async function loadConfig(): Promise<DashboardConfig> {
       }
     } catch {}
   }
+  if (from) await saveConfig(cfg);
   applyLogSetting(cfg);
   return cfg;
 }
@@ -482,11 +520,12 @@ function normalizeHome(h: any): HomeConfig {
   if (!h || typeof h !== 'object') return DEFAULT_HOME;
   const str = (v: any) => (typeof v === 'string' ? v : '');
   // Configs from before the icon grid get the new buttons; their other home settings are kept.
-  const src = h.v === HOME_VERSION && Array.isArray(h.dock) ? h.dock : DEFAULT_HOME.dock;
+  const src = (h.v === HOME_VERSION || h.v === 3) && Array.isArray(h.dock) ? h.dock : DEFAULT_HOME.dock;
   const dock: DockItem[] = src
     .filter((d: any) => d && ['none', 'folder', 'note', 'app', 'block', 'today', 'create'].includes(d.kind))
     .map((d: any) => ({...d, label: str(d.label), glyph: ({'♥': '♡', '✂': '◇', '✉': '☰'} as any)[str(d.glyph)] ?? (str(d.glyph) || '●')}))
     .slice(0, MAX_DOCK);
+  while (dock.length < MAX_DOCK) dock.push({kind: 'none', label: '', glyph: '+'});
   return {
     v: HOME_VERSION,
     on: h.on !== false,
@@ -494,6 +533,12 @@ function normalizeHome(h: any): HomeConfig {
     recent: typeof h.recent === 'number' ? Math.max(0, Math.min(8, Math.round(h.recent))) : DEFAULT_HOME.recent,
     hour24: h.hour24 !== false,
     clockBold: h.clockBold === true,
+    look: LOOK_IDS.includes(h.look) ? h.look : 'minimal',
+    screen: ['auto', 'manta', 'nomad'].includes(h.screen) ? h.screen : 'auto',
+    setupDone: h.setupDone === true,
+    labels: h.labels !== false,
+    // always three shelves; each shows notes, docs, favourites or starred pages
+    shelves: [0, 1, 2].map(i => (Array.isArray(h.shelves) && ['notes', 'docs', 'favourites', 'starred'].includes(h.shelves[i]) ? h.shelves[i] : ['notes', 'docs', 'favourites'][i])),
   };
 }
 
@@ -575,7 +620,7 @@ function normalizeZone(z: any): Zone {
 }
 
 // ---- Named config profiles (save / reload; guards against accidental reset) --
-const PROFILES_PATH = '/storage/emulated/0/MyStyle/Plugins/SuperHub/profiles.json';
+const PROFILES_PATH = '/storage/emulated/0/MyStyle/Plugins/SuperHubOne/profiles.json';
 
 async function readProfiles(): Promise<Record<string, DashboardConfig>> {
   try {

@@ -1,7 +1,8 @@
 /**
- * SuperHub settings: one page, large type, big tap targets. Everything here is
- * about the home screen and the SuperHub pages its buttons open; SuperDashboard's
- * layouts, themes and blocks are not used by SuperHub and are not offered.
+ * SuperHubOne settings, in three steps the first time: (1) confirm the tablet (read from the screen size),
+ * (2) choose a look from a gallery of large previews, (3) that look's own settings, with the settings every
+ * look shares below them. After set-up the cog opens straight onto step 3; the gallery is one tap away.
+ * Large type and big tap targets throughout.
  */
 import React, {useEffect, useRef, useState} from 'react';
 import {Image, NativeModules, ScrollView, Text, TextInput, TouchableOpacity, View} from 'react-native';
@@ -19,8 +20,11 @@ import {
   saveProfile,
   TextScale,
 } from './config';
-import {DockPicture, USER_ICON_DIR} from './home';
-import {ICONS} from './icons';
+import {DockPicture, SHELF_TITLES, USER_ICON_DIR} from './home';
+import {ICONSETS, lookIcon} from './looks/icons';
+import {SLOT_NAMES} from './console';
+import {detectedNomad, lookInfo, LOOKS, nomadLayout, PREVIEWS} from './looks';
+import type {LookId, ScreenChoice} from './config';
 import {leavePlugin} from './bubble';
 import {setRoute} from './route';
 import {storageRoots, StorageRoot, SD_SYSTEM_DIR} from './storage';
@@ -35,7 +39,7 @@ const GREY = '#555555';
 export const T = {title: 30, h: 26, body: 21, small: 18, btn: 21};
 
 export const st = {
-  card: {borderWidth: 2, borderColor: INK, borderRadius: 14, padding: 18, marginBottom: 22, backgroundColor: '#ffffff'},
+  card: {borderWidth: 1.5, borderColor: '#c8c8c8', borderRadius: 24, padding: 22, marginBottom: 22, backgroundColor: '#ffffff'},
   h: {fontSize: T.h, fontWeight: '700' as const, color: INK, marginBottom: 6},
   p: {fontSize: T.small, color: GREY, marginBottom: 12, lineHeight: 26},
   label: {fontSize: T.body, fontWeight: '600' as const, color: INK, marginTop: 14, marginBottom: 8},
@@ -54,10 +58,8 @@ export function Btn({label, onPress, on, primary, disabled, wide}: {label: strin
         paddingHorizontal: 20,
         justifyContent: 'center',
         alignItems: 'center',
-        borderWidth: 2,
-        borderColor: disabled ? '#bbbbbb' : INK,
-        borderRadius: 12,
-        backgroundColor: dark ? INK : '#ffffff',
+        borderRadius: 30,
+        backgroundColor: dark ? INK : '#ececec',
         marginRight: 10,
         marginBottom: 10,
       }}>
@@ -110,6 +112,8 @@ const PAGES: {v: string; label: string; note: string}[] = [
   {v: 'search', label: 'Search', note: 'search names, keywords and headings'},
   {v: 'clips', label: 'Note Clips', note: 'snippets you lassoed and clipped'},
   {v: 'todo', label: 'To-do', note: 'tasks you captured from notes'},
+  {v: 'recent', label: 'Bookshelf', note: 'three shelves you choose: recent notes, recent reading, favourites, starred pages'},
+  {v: 'close', label: 'Close SuperHubOne', note: 'the same as the ⌄ fold button: back to where you were, with the floating house'},
 ];
 
 const short = (p: string) => p.replace(ROOT, '').replace(/^\//, '') || 'Internal storage';
@@ -128,7 +132,7 @@ function describe(d: DockItem): string {
     case 'today':
       return "Today's notebook in " + short(d.root);
     case 'block':
-      return 'SuperHub page: ' + (PAGES.find(p => p.v === d.block)?.label ?? d.block);
+      return 'SuperHubOne page: ' + (PAGES.find(p => p.v === d.block)?.label ?? d.block);
     case 'create':
       return (d.doc ? 'A new typed document in ' : 'A new note in ') + short(d.folder);
   }
@@ -255,8 +259,8 @@ function Backups({cfg, onLoad, onClose}: {cfg: DashboardConfig; onLoad: (c: Dash
   return (
     <Screen title="Saved copies of your settings" onClose={onClose}>
       <Text style={st.p}>
-        Save a copy of all your SuperHub settings under a name, and bring it back at any time. Copies are kept in MyStyle/Plugins/SuperHub/profiles.json, so they survive
-        updates and reinstalls. SuperHub also keeps an automatic backup of the last settings it saved.
+        Save a copy of all your SuperHubOne settings under a name, and bring it back at any time. Copies are kept in MyStyle/Plugins/SuperHubOne/profiles.json, so they survive
+        updates and reinstalls. SuperHubOne also keeps an automatic backup of the last settings it saved.
       </Text>
       <View style={st.row}>
         <TextInput
@@ -321,12 +325,13 @@ function NameField({value, onSave}: {value: string; onSave: (v: string) => void}
       showSoftInputOnFocus
       returnKeyType="done"
       autoCorrect={false}
-      style={{minHeight: 68, fontSize: 24, borderWidth: 2, borderColor: INK, borderRadius: 12, paddingHorizontal: 16, color: INK, backgroundColor: '#ffffff'}}
+      style={{minHeight: 68, fontSize: 24, borderWidth: 1.5, borderColor: '#c8c8c8', borderRadius: 18, paddingHorizontal: 18, color: INK, backgroundColor: '#ffffff'}}
     />
   );
 }
 
-function ButtonEditor({i, d, n, setItem, swap, clear, openPicker, userIcons}: {
+function ButtonEditor({i, d, n, setItem, swap, clear, openPicker, userIcons, look}: {
+  look: LookId;
   i: number;
   d: DockItem;
   n: number;
@@ -339,13 +344,14 @@ function ButtonEditor({i, d, n, setItem, swap, clear, openPicker, userIcons}: {
   const [pages, setPages] = useState(false);
   const [pics, setPics] = useState(false);
   const base = {label: d.label, glyph: d.glyph, icon: d.icon};
-  const icons = [...Object.keys(ICONS).sort(), ...userIcons];
+  const gamer = look === 'gamer';
+  const icons = [...Object.keys(ICONSETS[look] ?? {}).sort(), ...userIcons];
   return (
-    <View style={[st.card, {borderWidth: 3}]}>
+    <View style={[st.card, {borderColor: INK}]}>
       <View style={{flexDirection: 'row', alignItems: 'center', marginBottom: 6}}>
-        <DockPicture d={d} size={110} />
-        <View style={{flex: 1, marginLeft: 16}}>
-          <Text style={{fontSize: T.h, fontWeight: '700', color: INK}}>Button {i + 1}</Text>
+        {!gamer && <LookPicture look={look} d={d} size={110} />}
+        <View style={{flex: 1, marginLeft: gamer ? 0 : 16}}>
+          <Text style={{fontSize: T.h, fontWeight: '700', color: INK}}>{gamer ? SLOT_NAMES[i] ?? `Button ${i + 1}` : `Button ${i + 1}`}</Text>
           <Text style={{fontSize: T.small, color: GREY, marginTop: 4}}>{describe(d)}</Text>
         </View>
       </View>
@@ -358,7 +364,7 @@ function ButtonEditor({i, d, n, setItem, swap, clear, openPicker, userIcons}: {
         <Btn label="Folder" on={d.kind === 'folder'} onPress={() => openPicker({kind: 'folder'})} />
         <Btn label="Note or document" on={d.kind === 'note'} onPress={() => openPicker({kind: 'file'})} />
         <Btn label="App" on={d.kind === 'app'} onPress={() => openPicker({kind: 'app'})} />
-        <Btn label="SuperHub page" on={d.kind === 'block' || pages} onPress={() => setPages(p => !p)} />
+        <Btn label="SuperHubOne page" on={d.kind === 'block' || pages} onPress={() => setPages(p => !p)} />
         <Btn label="Today's notebook" on={d.kind === 'today'} onPress={() => openPicker({kind: 'today'})} />
         <Btn label="New note" on={d.kind === 'create' && !d.doc} onPress={() => openPicker({kind: 'create'})} />
         <Btn label="New typed document" on={d.kind === 'create' && !!d.doc} onPress={() => openPicker({kind: 'createdoc'})} />
@@ -409,6 +415,7 @@ function ButtonEditor({i, d, n, setItem, swap, clear, openPicker, userIcons}: {
         </Text>
       )}
 
+      {!gamer && <>
       <Text style={st.label}>Picture</Text>
       <View style={st.row}>
         <Btn label={pics ? 'Hide pictures' : 'Choose a picture'} onPress={() => setPics(p => !p)} />
@@ -426,7 +433,7 @@ function ButtonEditor({i, d, n, setItem, swap, clear, openPicker, userIcons}: {
                     setPics(false);
                   }}
                   style={{width: '20%', alignItems: 'center', paddingVertical: 8, borderWidth: on ? 3 : 0, borderColor: INK, borderRadius: 12}}>
-                  <DockPicture d={{...d, icon: name}} size={96} />
+                  <LookPicture look={look} d={{...d, icon: name}} size={96} />
                   <Text style={{fontSize: 15, color: INK}} numberOfLines={1}>
                     {name.startsWith('/') ? baseName(name).replace(/\.(png|jpe?g)$/i, '') : name}
                   </Text>
@@ -435,17 +442,18 @@ function ButtonEditor({i, d, n, setItem, swap, clear, openPicker, userIcons}: {
             })}
           </View>
           <Text style={st.p}>
-            Your own pictures: copy PNG or JPG files into MyStyle/SuperHub/Icons on this Supernote (square, dark lines on white look best), then reopen settings.
+            Your own pictures: copy PNG or JPG files into MyStyle/SuperHubOne/Icons on this Supernote (square, dark lines on white look best), then reopen settings.
             {userIcons.length ? ` ${userIcons.length} found.` : ' None found yet.'}
           </Text>
         </>
       )}
+      </>}
 
-      <Text style={st.label}>Place on the home screen</Text>
-      <Text style={[st.p, {marginBottom: 6}]}>1–5 top row, 6–10 bottom row. Choosing a place swaps with the button there.</Text>
+      <Text style={st.label}>{gamer ? 'Move to another button' : 'Place on the home screen'}</Text>
+      <Text style={[st.p, {marginBottom: 6}]}>{gamer ? 'Swaps with whatever that button opens now.' : '1–5 top row, 6–10 bottom row. Choosing a place swaps with the button there.'}</Text>
       <View style={st.row}>
         {Array.from({length: n}).map((_, k) => (
-          <Btn key={k} label={String(k + 1)} on={k === i} onPress={() => swap(k)} />
+          <Btn key={k} label={gamer ? SLOT_NAMES[k] ?? String(k + 1) : String(k + 1)} on={k === i} onPress={() => swap(k)} />
         ))}
       </View>
 
@@ -499,7 +507,24 @@ function NewNoteOptions({d, setItem}: {d: Extract<DockItem, {kind: 'create'}>; s
   );
 }
 
-// ---- the settings page ------------------------------------------------------------------
+// ---- a button's picture as it looks in the chosen look -------------------------------------
+/** Pencil sketch and Minimal draw their own; the drawn looks show their icon on white in a thin frame. */
+function LookPicture({look, d, size}: {look: LookId; d: DockItem; size: number}) {
+  if (look === 'pencil' || look === 'minimal') return <DockPicture d={d} size={size} look={look} />;
+  const own = d.icon?.startsWith('/');
+  const src = own ? {uri: 'file://' + d.icon} : lookIcon(look, d.icon);
+  return (
+    <View style={{width: size, height: size, borderRadius: 14, borderWidth: 1.5, borderColor: '#c8c8c8', alignItems: 'center', justifyContent: 'center', backgroundColor: '#ffffff', overflow: 'hidden'}}>
+      {src ? (
+        <Image source={src} style={own ? {width: size, height: size} : {width: size * 0.62, height: size * 0.62}} resizeMode={own ? 'cover' : 'contain'} fadeDuration={0} />
+      ) : (
+        <Text style={{fontSize: size * 0.34, color: '#9a9a9a', fontWeight: '200'}}>{d.kind === 'none' ? '+' : d.glyph}</Text>
+      )}
+    </View>
+  );
+}
+
+// ---- the settings pages ---------------------------------------------------------------------
 async function listUserIcons(): Promise<string[]> {
   try {
     const list: any[] = (await DashboardNative.listDir(USER_ICON_DIR)) ?? [];
@@ -512,16 +537,60 @@ async function listUserIcons(): Promise<string[]> {
   }
 }
 
+/** The bar along the top of every settings page: a title, then Back (or Done) and Close. */
+function TopBar({title, step, onBack, backLabel = 'Back'}: {title: string; step?: string; onBack?: () => void; backLabel?: string}) {
+  return (
+    <View style={{flexDirection: 'row', alignItems: 'center', paddingHorizontal: 22, paddingTop: 16, paddingBottom: 12, borderBottomWidth: 1.5, borderColor: '#c8c8c8'}}>
+      <View style={{flex: 1}}>
+        {step ? <Text style={{fontSize: 15, letterSpacing: 2, color: GREY, marginBottom: 2}}>{step.toUpperCase()}</Text> : null}
+        <Text style={{fontSize: T.title, fontWeight: '700', color: INK}} numberOfLines={1}>
+          {title}
+        </Text>
+      </View>
+      {onBack && <Btn primary={backLabel === 'Done'} label={backLabel} onPress={onBack} />}
+      <Btn label="Close" onPress={() => leavePlugin()} />
+    </View>
+  );
+}
+
+/** A tablet drawn as an outline at its real relative size, with its name: the choice on step 1. */
+function TabletChoice({name, sub, w, on, detected, onPress}: {name: string; sub: string; w: number; on: boolean; detected: boolean; onPress: () => void}) {
+  return (
+    <TouchableOpacity
+      onPress={onPress}
+      style={{flex: 1, alignItems: 'center', justifyContent: 'flex-end', paddingVertical: 26, paddingHorizontal: 12, marginHorizontal: 8, borderRadius: 24, borderWidth: on ? 3 : 1.5, borderColor: on ? INK : '#c8c8c8', backgroundColor: '#ffffff'}}>
+      <View style={{width: w, height: (w * 4) / 3, borderRadius: 16, borderWidth: 3, borderColor: INK, padding: 10, marginBottom: 18}}>
+        <View style={{flex: 1, borderWidth: 1.5, borderColor: '#9a9a9a', borderRadius: 4}} />
+      </View>
+      <Text style={{fontSize: T.h, fontWeight: '700', color: INK}}>{name}</Text>
+      <Text style={{fontSize: T.small, color: GREY, marginTop: 4}}>{sub}</Text>
+      <View style={{height: 40, justifyContent: 'center', marginTop: 8}}>
+        {detected ? (
+          <Text style={{fontSize: 16, fontWeight: '700', color: on ? '#ffffff' : INK, backgroundColor: on ? INK : '#ececec', paddingHorizontal: 14, paddingVertical: 6, borderRadius: 16, overflow: 'hidden'}}>THIS SUPERNOTE</Text>
+        ) : null}
+      </View>
+    </TouchableOpacity>
+  );
+}
+
+type Step = 'device' | 'gallery' | 'look';
+
 export function HubSettings(): React.JSX.Element {
   const [cfg, setCfg] = useState<DashboardConfig | null>(null);
+  const [step, setStep] = useState<Step>('look');
   const [sel, setSel] = useState(0);
   const [picker, setPicker] = useState<Picker>(null);
   const [userIcons, setUserIcons] = useState<string[]>([]);
+  const [more, setMore] = useState(false);
+  const scroller = useRef<ScrollView | null>(null);
   useEffect(() => {
-    loadConfig().then(setCfg);
+    loadConfig().then(c => {
+      setCfg(c);
+      if (!c.home.setupDone) setStep('device');
+    });
     listUserIcons().then(setUserIcons);
     // make the folder people drop their own icons into, so it is there to find
-    DashboardNative?.writeFile?.(`${USER_ICON_DIR}/README.txt`, 'Put your own SuperHub icons here: square PNG or JPG files. They appear in SuperHub settings under Picture.\n').catch(() => {});
+    DashboardNative?.writeFile?.(`${USER_ICON_DIR}/README.txt`, 'Put your own SuperHubOne icons here: square PNG or JPG files. They appear in SuperHubOne settings under Picture.\n').catch(() => {});
   }, []);
 
   const update = (fn: (c: DashboardConfig) => void) => {
@@ -535,10 +604,101 @@ export function HubSettings(): React.JSX.Element {
   };
   if (!cfg) return <View style={{flex: 1, backgroundColor: '#fff'}}><Text style={[st.p, {margin: 30}]}>loading…</Text></View>;
 
-  const dock = cfg.home.dock;
+  const home = cfg.home;
+  const look: LookId = home.look ?? 'minimal';
+  const nomad = nomadLayout(home.screen);
+  const isNomadHere = detectedNomad();
+  const go = (s: Step) => {
+    setStep(s);
+    scroller.current?.scrollTo?.({y: 0, animated: false});
+  };
+
+  // ---------------------------------------------------------------- step 1: which tablet
+  if (step === 'device') {
+    const choice: ScreenChoice = home.screen ?? 'auto';
+    const showNomad = choice === 'nomad' || (choice === 'auto' && isNomadHere);
+    const pick = (n: boolean) => update(c => void (c.home.screen = n === isNomadHere ? 'auto' : n ? 'nomad' : 'manta'));
+    return (
+      <View style={{flex: 1, backgroundColor: '#ffffff'}}>
+        <TopBar title="Welcome to SuperHubOne" step="Step 1 of 2" onBack={home.setupDone ? () => go('look') : undefined} />
+        <ScrollView style={{flex: 1}} contentContainerStyle={{padding: 26}}>
+          <Text style={{fontSize: T.h, fontWeight: '700', color: INK, marginBottom: 8}}>Set up for your {isNomadHere ? 'Nomad' : 'Manta'}</Text>
+          <Text style={[st.p, {fontSize: T.body, lineHeight: 30, marginBottom: 26}]}>
+            SuperHubOne lays out its home screen to suit the size of your Supernote. It has read the screen and picked the right one, so you can go straight on. Change it only if you want the other layout.
+          </Text>
+          <View style={{flexDirection: 'row', marginHorizontal: -8, marginBottom: 30}}>
+            <TabletChoice name="Manta" sub="10.7″ screen · with this month’s calendar" w={150} on={!showNomad} detected={!isNomadHere} onPress={() => pick(false)} />
+            <TabletChoice name="Nomad" sub="7.8″ screen · bigger clock, no calendar" w={110} on={showNomad} detected={isNomadHere} onPress={() => pick(true)} />
+          </View>
+          <View style={{alignItems: 'flex-start'}}>
+            <Btn primary wide label="Next: choose a look  →" onPress={() => go('gallery')} />
+          </View>
+          <Text style={[st.p, {marginTop: 10}]}>You can change this later under Layout in settings.</Text>
+        </ScrollView>
+      </View>
+    );
+  }
+
+  // ---------------------------------------------------------------- step 2: the look gallery
+  if (step === 'gallery') {
+    const dev = nomad ? 'nomad' : 'manta';
+    const families = ['Classic', 'Futuristic', 'Retro'];
+    return (
+      <View style={{flex: 1, backgroundColor: '#ffffff'}}>
+        <TopBar title="Choose a look" step={home.setupDone ? undefined : 'Step 2 of 2'} onBack={() => go(home.setupDone ? 'look' : 'device')} />
+        <ScrollView ref={scroller} style={{flex: 1}} contentContainerStyle={{padding: 22}}>
+          <Text style={[st.p, {fontSize: T.body, lineHeight: 30}]}>
+            Each picture is the home screen as it will look on your {nomad ? 'Nomad' : 'Manta'}. Tap one to use it; your buttons, favourites and other settings stay the same.
+          </Text>
+          {families.map(fam => (
+            <View key={fam}>
+              <Text style={{fontSize: 16, fontWeight: '700', letterSpacing: 3, color: GREY, marginTop: 14, marginBottom: 12}}>{fam.toUpperCase()}</Text>
+              <View style={{flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -9}}>
+                {LOOKS.filter(l => l.family === fam).map(l => {
+                  const cur = l.id === look && home.setupDone;
+                  return (
+                    <TouchableOpacity
+                      key={l.id}
+                      activeOpacity={0.7}
+                      onPress={() => {
+                        update(c => {
+                          c.home.look = l.id;
+                          c.home.setupDone = true;
+                        });
+                        setSel(0);
+                        go('look');
+                      }}
+                      style={{width: '50%', paddingHorizontal: 9, marginBottom: 26}}>
+                      <View style={{borderRadius: 18, borderWidth: cur ? 3 : 1.5, borderColor: cur ? INK : '#c8c8c8', padding: 8, backgroundColor: '#ffffff'}}>
+                        <Image source={PREVIEWS[l.id][dev]} style={{width: '100%', aspectRatio: 3 / 4, borderRadius: 10}} resizeMode="cover" fadeDuration={0} />
+                      </View>
+                      <View style={{flexDirection: 'row', alignItems: 'center', marginTop: 10}}>
+                        <Text style={{fontSize: T.h, fontWeight: '700', color: INK, flex: 1}} numberOfLines={1}>
+                          {l.name}
+                        </Text>
+                        {cur ? <Text style={{fontSize: 15, fontWeight: '700', color: '#ffffff', backgroundColor: INK, paddingHorizontal: 12, paddingVertical: 5, borderRadius: 14, overflow: 'hidden'}}>IN USE</Text> : null}
+                      </View>
+                      <Text style={{fontSize: T.small, color: GREY, marginTop: 4, lineHeight: 25}}>{l.blurb}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+          ))}
+        </ScrollView>
+      </View>
+    );
+  }
+
+  // ---------------------------------------------------------------- step 3: the look's own settings
+  const gamer = look === 'gamer';
+  const classic = look === 'pencil' || look === 'minimal';
+  const nSlots = gamer ? 9 : MAX_DOCK;
+  const dock = home.dock.slice(0, nSlots);
   const cur = dock[Math.min(sel, dock.length - 1)];
   const setItem = (k: number, d: DockItem) => update(c => void (c.home.dock[k] = d));
   const base = cur ? {label: cur.label, glyph: cur.glyph, icon: cur.icon} : {label: '', glyph: '+'};
+  const info = lookInfo(look);
 
   const zoneIndex = (type: string) => cfg.zones.findIndex(z => z.type === type);
   const favPaths: string[] = ((cfg.zones[zoneIndex('favourites')] as any)?.paths ?? []) as string[];
@@ -600,38 +760,52 @@ export function HubSettings(): React.JSX.Element {
     );
   }
 
+  const layoutText = `${nomad ? 'Nomad' : 'Manta'}${(home.screen ?? 'auto') === 'auto' ? ' (set automatically)' : ''}`;
   return (
     <View style={{flex: 1, backgroundColor: '#ffffff'}}>
-      <View style={{flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingTop: 14, paddingBottom: 10, borderBottomWidth: 2, borderColor: INK}}>
-        <Text style={{fontSize: T.title, fontWeight: '700', color: INK, flex: 1}}>SuperHub settings</Text>
-        <Btn primary label="Done" onPress={() => setRoute('dashboard')} />
-        <Btn label="Close" onPress={() => leavePlugin()} />
-      </View>
-      <ScrollView style={{flex: 1}} contentContainerStyle={{padding: 20}} keyboardShouldPersistTaps="handled">
-        <Card title="Home buttons" note="Tap a button to change its name, picture, place and what it opens. Changes are saved as you go.">
+      <TopBar title="SuperHubOne settings" onBack={() => setRoute('dashboard')} backLabel="Done" />
+      <ScrollView ref={scroller} style={{flex: 1}} contentContainerStyle={{padding: 22}} keyboardShouldPersistTaps="handled">
+        {/* the look in use, with a way back to the gallery */}
+        <View style={[st.card, {flexDirection: 'row', alignItems: 'center', borderColor: INK}]}>
+          <Image source={PREVIEWS[look][nomad ? 'nomad' : 'manta']} style={{width: 150, height: 200, borderRadius: 10, borderWidth: 1, borderColor: '#c8c8c8'}} resizeMode="cover" fadeDuration={0} />
+          <View style={{flex: 1, marginLeft: 22}}>
+            <Text style={{fontSize: 15, letterSpacing: 2, color: GREY}}>LOOK</Text>
+            <Text style={{fontSize: T.title, fontWeight: '700', color: INK, marginBottom: 6}}>{info.name}</Text>
+            <Text style={[st.p, {marginBottom: 14}]}>{info.blurb}</Text>
+            <View style={st.row}>
+              <Btn primary label="Change look" onPress={() => go('gallery')} />
+            </View>
+            <Text style={{fontSize: T.small, color: GREY, marginTop: 4}}>
+              Layout: {layoutText} ·{' '}
+              <Text style={{color: INK, fontWeight: '700', textDecorationLine: 'underline'}} onPress={() => go('device')}>
+                change
+              </Text>
+            </Text>
+          </View>
+        </View>
+
+        <Text style={{fontSize: 16, fontWeight: '700', letterSpacing: 3, color: GREY, marginTop: 6, marginBottom: 14}}>{info.name.toUpperCase()}</Text>
+
+        <Card title={gamer ? 'Console buttons' : 'Home buttons'} note={gamer ? 'Tap a button to change its name and what it opens. Changes are saved as you go.' : 'Tap a button to change its name, picture, place and what it opens. Changes are saved as you go.'}>
           <View style={{flexDirection: 'row', flexWrap: 'wrap'}}>
             {dock.map((d, k) => (
               <TouchableOpacity
                 key={k}
                 onPress={() => setSel(k)}
-                style={{width: '20%', alignItems: 'center', paddingVertical: 10, borderWidth: k === sel ? 3 : 0, borderColor: INK, borderRadius: 14}}>
-                <DockPicture d={d} size={96} />
-                <Text style={{fontSize: 17, fontWeight: '600', color: d.label ? INK : '#999999', marginTop: 4}} numberOfLines={1}>
+                style={{width: gamer ? '33.33%' : '20%', alignItems: 'center', paddingVertical: gamer ? 14 : 10, borderWidth: k === sel ? 3 : 0, borderColor: INK, borderRadius: 14}}>
+                {gamer ? <Text style={{fontSize: 15, color: GREY}} numberOfLines={1}>{SLOT_NAMES[k]}</Text> : <LookPicture look={look} d={d} size={96} />}
+                <Text style={{fontSize: gamer ? 19 : 17, fontWeight: '600', color: d.label ? INK : '#999999', marginTop: 4}} numberOfLines={1}>
                   {d.label || 'Empty'}
                 </Text>
               </TouchableOpacity>
             ))}
           </View>
-          {dock.length < MAX_DOCK && (
-            <View style={[st.row, {marginTop: 10}]}>
-              <Btn label="Add a button" onPress={() => update(c => void c.home.dock.push({kind: 'none', label: '', glyph: '+'}))} />
-            </View>
-          )}
         </Card>
 
         {cur && (
           <ButtonEditor
-            key={sel}
+            key={`${look}-${sel}`}
+            look={look}
             i={sel}
             d={cur}
             n={dock.length}
@@ -649,103 +823,146 @@ export function HubSettings(): React.JSX.Element {
           />
         )}
 
-        <Card title="Clock">
-          <Choice options={[{v: '24', label: '24-hour'}, {v: '12', label: '12-hour'}]} value={cfg.home.hour24 ? '24' : '12'} onChange={v => update(c => void (c.home.hour24 = v === '24'))} />
-          <Choice options={[{v: 'bold', label: 'Bold digits'}, {v: 'thin', label: 'Thin digits'}]} value={cfg.home.clockBold ? 'bold' : 'thin'} onChange={v => update(c => void (c.home.clockBold = v === 'bold'))} />
+        <Card title="Clock" note={classic ? undefined : 'Digits in this look’s own typeface.'}>
+          <Choice options={[{v: '24', label: '24-hour'}, {v: '12', label: '12-hour'}]} value={home.hour24 ? '24' : '12'} onChange={v => update(c => void (c.home.hour24 = v === '24'))} />
+          {classic && (
+            <Choice options={[{v: 'bold', label: 'Bold digits'}, {v: 'thin', label: 'Thin digits'}]} value={home.clockBold ? 'bold' : 'thin'} onChange={v => update(c => void (c.home.clockBold = v === 'bold'))} />
+          )}
+          {(look === 'minimal' || (!classic && !gamer && !nomad)) && (
+            <Text style={[st.p, {marginTop: 6, marginBottom: 0}]}>
+              This month’s calendar sits beside the clock. If a button opens a folder of dated notebooks (Today’s notebook), tapping a date opens that day’s notebook.
+            </Text>
+          )}
         </Card>
 
-        <Card title="Recent pages" note="How many of your most recent notes and documents to show at the bottom of the home screen.">
-          <Choice
-            options={[0, 3, 4, 5].map(k => ({v: String(k), label: k ? String(k) : 'None'}))}
-            value={String(cfg.home.recent)}
-            onChange={v => update(c => void (c.home.recent = Number(v)))}
-          />
-        </Card>
+        {gamer ? (
+          <>
+            <Card title="Button names" note="Show each console button’s name beside it, or just the buttons.">
+              <Choice options={[{v: 'on', label: 'Show names'}, {v: 'off', label: 'Buttons only'}]} value={home.labels === false ? 'off' : 'on'} onChange={v => update(c => void (c.home.labels = v === 'on'))} />
+            </Card>
+            <Card title="Bookshelf" note="The Bookshelf page has three shelves of up to five covers. Choose what each shelf shows, then point a button at the Bookshelf.">
+              {[0, 1, 2].map(k => (
+                <View key={k}>
+                  <Text style={st.label}>Shelf {k + 1}</Text>
+                  <Choice
+                    options={(['notes', 'docs', 'favourites', 'starred'] as const).map(v => ({v, label: SHELF_TITLES[v]}))}
+                    value={(home.shelves ?? ['notes', 'docs', 'favourites'])[k] as any}
+                    onChange={v =>
+                      update(c => {
+                        const sh = (c.home.shelves ?? ['notes', 'docs', 'favourites']).slice(0, 3);
+                        sh[k] = v;
+                        c.home.shelves = sh;
+                      })
+                    }
+                  />
+                </View>
+              ))}
+            </Card>
+          </>
+        ) : classic ? (
+          <Card title="Recent pages" note="How many of your most recent notes and documents to show at the bottom of the home screen.">
+            <Choice options={[0, 3, 4, 5].map(k => ({v: String(k), label: k ? String(k) : 'None'}))} value={String(home.recent)} onChange={v => update(c => void (c.home.recent = Number(v)))} />
+          </Card>
+        ) : (
+          <Card title="Recent pages" note={`Your most recent notes and documents along the bottom of the home screen (${nomad ? 'three' : 'five'} on the ${nomad ? 'Nomad' : 'Manta'}).`}>
+            <Choice options={[{v: 'on', label: 'Show'}, {v: 'off', label: 'Hide'}]} value={home.recent > 0 ? 'on' : 'off'} onChange={v => update(c => void (c.home.recent = v === 'on' ? 5 : 0))} />
+          </Card>
+        )}
 
-        <Card title="Favourites" note="The notes, documents and folders on the Favourites page, in this order.">
-          {favPaths.map((p, k) => (
-            <View key={p} style={{minHeight: 72, flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderColor: '#cccccc'}}>
-              <Text style={{fontSize: T.body, color: INK, flex: 1}} numberOfLines={1}>
-                {baseName(p)}
-              </Text>
-              <Btn label="↑" disabled={k === 0} onPress={() => editZone('favourites', z => void ([z.paths[k - 1], z.paths[k]] = [z.paths[k], z.paths[k - 1]]))} />
-              <Btn label="↓" disabled={k === favPaths.length - 1} onPress={() => editZone('favourites', z => void ([z.paths[k + 1], z.paths[k]] = [z.paths[k], z.paths[k + 1]]))} />
-              <Btn label="Remove" onPress={() => editZone('favourites', z => void z.paths.splice(k, 1))} />
-            </View>
-          ))}
-          <View style={[st.row, {marginTop: 12}]}>
-            <Btn label="Add a note or document" onPress={() => setPicker({kind: 'favourite-file'})} />
-            <Btn label="Add a folder" onPress={() => setPicker({kind: 'favourite-folder'})} />
-          </View>
-        </Card>
+        {/* ---- settings every look shares ---- */}
+        <TouchableOpacity onPress={() => setMore(m => !m)} style={{flexDirection: 'row', alignItems: 'center', marginTop: 8, marginBottom: 14, paddingVertical: 10}}>
+          <Text style={{fontSize: 16, fontWeight: '700', letterSpacing: 3, color: GREY, flex: 1}}>FOR EVERY LOOK</Text>
+          <Text style={{fontSize: T.body, fontWeight: '600', color: INK}}>{more ? 'Hide  ▴' : 'Favourites, starred pages, clips and more  ▾'}</Text>
+        </TouchableOpacity>
 
-        <Card title="Starred pages and keywords" note="The folders SuperHub looks through for pages with a drawn star and for keywords. None chosen = the whole Note folder.">
-          {scanFolders.map((p, k) => (
-            <View key={p} style={{minHeight: 72, flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderColor: '#cccccc'}}>
-              <Text style={{fontSize: T.body, color: INK, flex: 1}} numberOfLines={1}>
-                {short(p)}
-              </Text>
-              <Btn label="Remove" onPress={() => setScanFolders(f => void f.splice(k, 1))} />
-            </View>
-          ))}
-          <View style={[st.row, {marginTop: 12}]}>
-            <Btn label="Add a folder" onPress={() => setPicker({kind: 'scan-folder'})} />
-          </View>
-          <Text style={st.label}>Look again for new stars and keywords</Text>
-          <Choice
-            options={[
-              {v: 'open', label: 'Every time'},
-              {v: '6', label: 'After 6 hours'},
-              {v: '24', label: 'Once a day'},
-              {v: 'off', label: 'Only when I tap ↻'},
-            ]}
-            value={cfg.scan.autoOnOpen ? 'open' : cfg.scan.autoRefreshHours === 0 ? 'off' : String(cfg.scan.autoRefreshHours)}
-            onChange={v =>
-              update(c => {
-                c.scan.autoOnOpen = v === 'open';
-                if (v !== 'open') c.scan.autoRefreshHours = v === 'off' ? 0 : Number(v);
-              })
-            }
-          />
-        </Card>
+        {more && (
+          <>
+            <Card title="Favourites" note="The notes, documents and folders on the Favourites page, in this order.">
+              {favPaths.map((p, k) => (
+                <View key={p} style={{minHeight: 72, flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderColor: '#cccccc'}}>
+                  <Text style={{fontSize: T.body, color: INK, flex: 1}} numberOfLines={1}>
+                    {baseName(p)}
+                  </Text>
+                  <Btn label="↑" disabled={k === 0} onPress={() => editZone('favourites', z => void ([z.paths[k - 1], z.paths[k]] = [z.paths[k], z.paths[k - 1]]))} />
+                  <Btn label="↓" disabled={k === favPaths.length - 1} onPress={() => editZone('favourites', z => void ([z.paths[k + 1], z.paths[k]] = [z.paths[k], z.paths[k + 1]]))} />
+                  <Btn label="Remove" onPress={() => editZone('favourites', z => void z.paths.splice(k, 1))} />
+                </View>
+              ))}
+              <View style={[st.row, {marginTop: 12}]}>
+                <Btn label="Add a note or document" onPress={() => setPicker({kind: 'favourite-file'})} />
+                <Btn label="Add a folder" onPress={() => setPicker({kind: 'favourite-folder'})} />
+              </View>
+            </Card>
 
-        <Card title="Note Clips" note="In a note, lasso something and tap “SuperHub Clip” in the lasso toolbar to keep it on the Note Clips page (“SuperHub To-do” makes it a task).">
-          <Text style={st.label}>Mark the clipped area on the note</Text>
-          <Choice options={[{v: 'off', label: 'No'}, {v: 'grey', label: 'Grey frame'}, {v: 'black', label: 'Black frame'}]} value={cfg.clipFrame ?? 'off'} onChange={v => update(c => void (c.clipFrame = v))} />
-          <Text style={st.label}>Keep clips as</Text>
-          <Choice options={[{v: 'hand', label: 'Handwriting'}, {v: 'ocr', label: 'Typed text'}]} value={cfg.clipText ?? 'hand'} onChange={v => update(c => void (c.clipText = v))} />
-          <Text style={st.label}>When pasting a clip, add a link back to where it came from</Text>
-          <Choice options={[{v: 'on', label: 'Yes'}, {v: 'off', label: 'No'}]} value={cfg.clipBacklink === false ? 'off' : 'on'} onChange={v => update(c => void (c.clipBacklink = v === 'on'))} />
-        </Card>
+            <Card title="Starred pages and keywords" note="The folders SuperHubOne looks through for pages with a drawn star and for keywords. None chosen = the whole Note folder.">
+              {scanFolders.map((p, k) => (
+                <View key={p} style={{minHeight: 72, flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderColor: '#cccccc'}}>
+                  <Text style={{fontSize: T.body, color: INK, flex: 1}} numberOfLines={1}>
+                    {short(p)}
+                  </Text>
+                  <Btn label="Remove" onPress={() => setScanFolders(f => void f.splice(k, 1))} />
+                </View>
+              ))}
+              <View style={[st.row, {marginTop: 12}]}>
+                <Btn label="Add a folder" onPress={() => setPicker({kind: 'scan-folder'})} />
+              </View>
+              <Text style={st.label}>Look again for new stars and keywords</Text>
+              <Choice
+                options={[
+                  {v: 'open', label: 'Every time'},
+                  {v: '6', label: 'After 6 hours'},
+                  {v: '24', label: 'Once a day'},
+                  {v: 'off', label: 'Only when I tap ↻'},
+                ]}
+                value={cfg.scan.autoOnOpen ? 'open' : cfg.scan.autoRefreshHours === 0 ? 'off' : String(cfg.scan.autoRefreshHours)}
+                onChange={v =>
+                  update(c => {
+                    c.scan.autoOnOpen = v === 'open';
+                    if (v !== 'open') c.scan.autoRefreshHours = v === 'off' ? 0 : Number(v);
+                  })
+                }
+              />
+            </Card>
 
-        <Card title="Text size on SuperHub pages" note="For Favourites, Starred pages, Keywords, Search, Note Clips and To-do.">
-          <Choice options={(['M', 'L', 'XL'] as TextScale[]).map(s => ({v: s, label: s === 'M' ? 'Normal' : s === 'L' ? 'Large' : 'Extra large'}))} value={cfg.textScale} onChange={v => update(c => void (c.textScale = v))} />
-        </Card>
+            <Card title="Note Clips" note="In a note, lasso something and tap “SuperHubOne Clip” in the lasso toolbar to keep it on the Note Clips page (“SuperHubOne To-do” makes it a task).">
+              <Text style={st.label}>Mark the clipped area on the note</Text>
+              <Choice options={[{v: 'off', label: 'No'}, {v: 'grey', label: 'Grey frame'}, {v: 'black', label: 'Black frame'}]} value={cfg.clipFrame ?? 'off'} onChange={v => update(c => void (c.clipFrame = v))} />
+              <Text style={st.label}>Keep clips as</Text>
+              <Choice options={[{v: 'hand', label: 'Handwriting'}, {v: 'ocr', label: 'Typed text'}]} value={cfg.clipText ?? 'hand'} onChange={v => update(c => void (c.clipText = v))} />
+              <Text style={st.label}>When pasting a clip, add a link back to where it came from</Text>
+              <Choice options={[{v: 'on', label: 'Yes'}, {v: 'off', label: 'No'}]} value={cfg.clipBacklink === false ? 'off' : 'on'} onChange={v => update(c => void (c.clipBacklink = v === 'on'))} />
+            </Card>
 
-        <Card title="Floating home button" note="The small house that floats over every screen. Tap it to open SuperHub; drag it to move it. Turn it off to open SuperHub from the note toolbar only.">
-          <Choice
-            options={[{v: 'icon', label: 'Show'}, {v: 'off', label: 'Hide'}]}
-            value={cfg.bubble.mode}
-            onChange={v => {
-              update(c => void (c.bubble.mode = v));
-              if (v === 'off') DashboardNative.hideBubble?.().catch(() => {});
-            }}
-          />
-        </Card>
+            <Card title="Text size on SuperHubOne pages" note="For Favourites, Starred pages, Keywords, Search, Note Clips, To-do and the Bookshelf.">
+              <Choice options={(['M', 'L', 'XL'] as TextScale[]).map(s => ({v: s, label: s === 'M' ? 'Normal' : s === 'L' ? 'Large' : 'Extra large'}))} value={cfg.textScale} onChange={v => update(c => void (c.textScale = v))} />
+            </Card>
 
-        <Card title="Saved copies of your settings" note="Keep a named copy of everything above and bring it back after a reset or on another Supernote.">
-          <View style={st.row}>
-            <Btn label="Open saved copies" onPress={() => setPicker({kind: 'backups'})} />
-            <Btn label="Empty all buttons" onPress={() => update(c => void (c.home.dock = JSON.parse(JSON.stringify(DEFAULT_HOME.dock))))} />
-          </View>
-        </Card>
+            <Card title="Floating home button" note="The small house that floats over every screen. Tap it to open SuperHubOne; drag it to move it. Turn it off to open SuperHubOne from the note toolbar only.">
+              <Choice
+                options={[{v: 'icon', label: 'Show'}, {v: 'off', label: 'Hide'}]}
+                value={cfg.bubble.mode}
+                onChange={v => {
+                  update(c => void (c.bubble.mode = v));
+                  if (v === 'off') DashboardNative.hideBubble?.().catch(() => {});
+                }}
+              />
+            </Card>
 
-        <Card title="Troubleshooting" note="Keep a technical log in MyStyle/Plugins/SuperHub to attach to a bug report.">
-          <Choice options={[{v: 'off', label: 'No log'}, {v: 'on', label: 'Keep a log'}]} value={cfg.debugLog === true ? 'on' : 'off'} onChange={v => update(c => void (c.debugLog = v === 'on'))} />
-        </Card>
+            <Card title="Saved copies of your settings" note="Keep a named copy of everything above and bring it back after a reset or on another Supernote.">
+              <View style={st.row}>
+                <Btn label="Open saved copies" onPress={() => setPicker({kind: 'backups'})} />
+                <Btn label="Empty all buttons" onPress={() => update(c => void (c.home.dock = JSON.parse(JSON.stringify(DEFAULT_HOME.dock))))} />
+              </View>
+            </Card>
+
+            <Card title="Troubleshooting" note="Keep a technical log in MyStyle/Plugins/SuperHubOne to attach to a bug report.">
+              <Choice options={[{v: 'off', label: 'No log'}, {v: 'on', label: 'Keep a log'}]} value={cfg.debugLog === true ? 'on' : 'off'} onChange={v => update(c => void (c.debugLog = v === 'on'))} />
+            </Card>
+          </>
+        )}
 
         <Text style={[st.p, {textAlign: 'center', marginTop: 4, marginBottom: 30}]}>
-          SuperHub is based on SuperDashboard by AgP42 (MIT licence). If you enjoy it, AgP42 welcomes support at ko-fi.com/agp42.
+          SuperHubOne is based on SuperDashboard by AgP42 (MIT licence). If you enjoy it, AgP42 welcomes support at ko-fi.com/agp42.
         </Text>
       </ScrollView>
     </View>

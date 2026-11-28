@@ -1,0 +1,872 @@
+{
+ "orbit": {
+  "name": "Orbit",
+  "bg": "#f6f6f6",
+  "ink": "#1b1c1e",
+  "ctrls": [
+   [
+    "gear",
+    28,
+    28
+   ],
+   [
+    "refresh",
+    534,
+    28
+   ],
+   [
+    "fold",
+    568,
+    28
+   ]
+  ],
+  "buttons": {
+   "pos": [
+    [
+     60,
+     340
+    ],
+    [
+     180,
+     340
+    ],
+    [
+     300,
+     340
+    ],
+    [
+     420,
+     340
+    ],
+    [
+     540,
+     340
+    ],
+    [
+     60,
+     480
+    ],
+    [
+     180,
+     480
+    ],
+    [
+     300,
+     480
+    ],
+    [
+     420,
+     480
+    ],
+    [
+     540,
+     480
+    ]
+   ],
+   "icon": 34,
+   "iconDy": 0,
+   "empty": {
+    "size": 30,
+    "color": "#9a9a9a"
+   },
+   "label": {
+    "dy": 60,
+    "font": "IBMPlexMono-Medium",
+    "size": 12,
+    "color": "#1b1c1e",
+    "ls": 1.5,
+    "upper": true
+   }
+  },
+  "recent": {
+   "header": {
+    "text": "RECENT",
+    "x": 22,
+    "y": 606,
+    "font": "IBMPlexMono-Medium",
+    "size": 11,
+    "ls": 3,
+    "color": "#1b1c1e",
+    "line": {
+     "x1": 82,
+     "x2": 578,
+     "y": 602,
+     "w": 0.6,
+     "color": "#1b1c1e"
+    }
+   },
+   "y": 620,
+   "h5": 118,
+   "frame": "brackets",
+   "title": {
+    "font": "ChakraPetch-Medium",
+    "size": 13,
+    "dy": 18,
+    "color": "#1b1c1e"
+   },
+   "sub": {
+    "font": "IBMPlexMono-Regular",
+    "size": 10,
+    "dy": 33,
+    "color": "#555555",
+    "upper": true,
+    "ls": 1
+   }
+  },
+  "manta": {
+   "dial": {
+    "cx": 140,
+    "cy": 160,
+    "r": 76
+   },
+   "texts": [
+    {
+     "k": "time",
+     "x": 140,
+     "y": 174,
+     "font": "ChakraPetch-Light",
+     "size": 44,
+     "color": "#1b1c1e",
+     "align": "center"
+    },
+    {
+     "k": "dayDateMonU",
+     "x": 140,
+     "y": 198,
+     "font": "IBMPlexMono-Medium",
+     "size": 11,
+     "color": "#444444",
+     "align": "center",
+     "ls": 2
+    },
+    {
+     "k": "wkU",
+     "x": 140,
+     "y": 126,
+     "font": "IBMPlexMono-Medium",
+     "size": 11,
+     "color": "#444444",
+     "align": "center",
+     "ls": 2
+    },
+    {
+     "k": "monthYearU",
+     "x": 290,
+     "y": 76,
+     "font": "ChakraPetch-Medium",
+     "size": 19,
+     "color": "#1b1c1e",
+     "ls": 3
+    }
+   ],
+   "cal": {
+    "x": 290,
+    "y": 92,
+    "w": 285,
+    "h": 168,
+    "headH": 26,
+    "headFont": "IBMPlexMono-Medium",
+    "headSize": 11,
+    "dayFont": "ChakraPetch-Medium",
+    "daySize": 15,
+    "col": "#1b1c1e",
+    "dim": "#666666",
+    "weekend": "#666666",
+    "dy": 5,
+    "today": "ring"
+   },
+   "battery": {
+    "type": "arc",
+    "set": "m",
+    "cx": 140,
+    "cy": 160,
+    "r": 94
+   }
+  },
+  "nomad": {
+   "dial": {
+    "cx": 150,
+    "cy": 165,
+    "r": 92
+   },
+   "texts": [
+    {
+     "k": "time",
+     "x": 150,
+     "y": 183,
+     "font": "ChakraPetch-Light",
+     "size": 58,
+     "color": "#1b1c1e",
+     "align": "center"
+    },
+    {
+     "k": "battPct",
+     "x": 150,
+     "y": 211,
+     "font": "IBMPlexMono-Medium",
+     "size": 12,
+     "color": "#444444",
+     "align": "center",
+     "ls": 2
+    },
+    {
+     "k": "weekdayU",
+     "x": 300,
+     "y": 118,
+     "font": "IBMPlexMono-Medium",
+     "size": 14,
+     "color": "#444444",
+     "ls": 4
+    },
+    {
+     "k": "dateU",
+     "x": 300,
+     "y": 160,
+     "font": "ChakraPetch-Medium",
+     "size": 38,
+     "color": "#1b1c1e"
+    },
+    {
+     "k": "weekU",
+     "x": 300,
+     "y": 208,
+     "font": "IBMPlexMono-Medium",
+     "size": 14,
+     "color": "#1b1c1e",
+     "ls": 3
+    }
+   ],
+   "battery": {
+    "type": "arc",
+    "set": "n",
+    "cx": 150,
+    "cy": 165,
+    "r": 110
+   }
+  }
+ },
+ "interface": {
+  "name": "Interface",
+  "bg": "#f2f3f3",
+  "ink": "#18191b",
+  "ctrls": [
+   [
+    "gear",
+    28,
+    28
+   ],
+   [
+    "refresh",
+    534,
+    28
+   ],
+   [
+    "fold",
+    568,
+    28
+   ]
+  ],
+  "buttons": {
+   "pos": [
+    [
+     60,
+     345
+    ],
+    [
+     180,
+     345
+    ],
+    [
+     300,
+     345
+    ],
+    [
+     420,
+     345
+    ],
+    [
+     540,
+     345
+    ],
+    [
+     60,
+     495
+    ],
+    [
+     180,
+     495
+    ],
+    [
+     300,
+     495
+    ],
+    [
+     420,
+     495
+    ],
+    [
+     540,
+     495
+    ]
+   ],
+   "icon": 40,
+   "iconDy": 3,
+   "empty": {
+    "size": 30,
+    "color": "#9a9a9a"
+   },
+   "label": {
+    "dy": 64,
+    "font": "Oxanium-SemiBold",
+    "size": 12,
+    "color": "#18191b",
+    "ls": 2,
+    "upper": true
+   }
+  },
+  "recent": {
+   "header": {
+    "text": "RECENT >>",
+    "x": 22,
+    "y": 618,
+    "font": "Oxanium-SemiBold",
+    "size": 12,
+    "ls": 3,
+    "color": "#18191b",
+    "line": {
+     "x1": 110,
+     "x2": 578,
+     "y": 614,
+     "w": 0.6,
+     "color": "#8c8f93"
+    }
+   },
+   "y": 632,
+   "h5": 112,
+   "frame": "chamfer",
+   "title": {
+    "font": "Oxanium-SemiBold",
+    "size": 13,
+    "dy": 18,
+    "color": "#18191b"
+   },
+   "sub": {
+    "font": "IBMPlexMono-Regular",
+    "size": 10,
+    "dy": 33,
+    "color": "#555555",
+    "upper": true,
+    "ls": 1
+   }
+  },
+  "manta": {
+   "texts": [
+    {
+     "k": "time",
+     "x": 46,
+     "y": 150,
+     "font": "Oxanium-SemiBold",
+     "size": 76,
+     "color": "#18191b"
+    },
+    {
+     "k": "dotDateWkU",
+     "x": 50,
+     "y": 184,
+     "font": "IBMPlexMono-Medium",
+     "size": 13,
+     "color": "#18191b",
+     "ls": 1.5
+    },
+    {
+     "k": "battPct",
+     "x": 230,
+     "y": 219,
+     "font": "IBMPlexMono-Medium",
+     "size": 13,
+     "color": "#18191b"
+    },
+    {
+     "k": "monShortYearU",
+     "x": 346,
+     "y": 88,
+     "font": "Oxanium-SemiBold",
+     "size": 13,
+     "color": "#18191b",
+     "ls": 3
+    }
+   ],
+   "cal": {
+    "x": 344,
+    "y": 92,
+    "w": 220,
+    "h": 150,
+    "headH": 22,
+    "headFont": "IBMPlexMono-Medium",
+    "headSize": 10,
+    "dayFont": "IBMPlexMono-Medium",
+    "daySize": 12,
+    "col": "#18191b",
+    "dim": "#666666",
+    "weekend": "#18191b",
+    "dy": 4,
+    "today": "chamfer",
+    "todayCol": "#f7f8f8"
+   },
+   "battery": {
+    "type": "segments",
+    "x": 50,
+    "y": 206
+   }
+  },
+  "nomad": {
+   "texts": [
+    {
+     "k": "time",
+     "x": 46,
+     "y": 176,
+     "font": "Oxanium-SemiBold",
+     "size": 100,
+     "color": "#18191b"
+    },
+    {
+     "k": "dotDateU",
+     "x": 52,
+     "y": 222,
+     "font": "IBMPlexMono-Medium",
+     "size": 15,
+     "color": "#18191b",
+     "ls": 2
+    },
+    {
+     "k": "weekNum",
+     "x": 400,
+     "y": 146,
+     "font": "Oxanium-SemiBold",
+     "size": 44,
+     "color": "#18191b"
+    },
+    {
+     "k": "battPct",
+     "x": 400,
+     "y": 230,
+     "font": "IBMPlexMono-Medium",
+     "size": 13,
+     "color": "#18191b"
+    }
+   ],
+   "battery": {
+    "type": "segments",
+    "x": 400,
+    "y": 192
+   }
+  }
+ },
+ "lattice": {
+  "name": "Lattice",
+  "bg": "#ffffff",
+  "ink": "#000000",
+  "ctrls": [
+   [
+    "gear",
+    28,
+    28
+   ],
+   [
+    "refresh",
+    534,
+    28
+   ],
+   [
+    "fold",
+    568,
+    28
+   ]
+  ],
+  "buttons": {
+   "pos": [
+    [
+     57,
+     328
+    ],
+    [
+     165,
+     328
+    ],
+    [
+     273,
+     328
+    ],
+    [
+     381,
+     328
+    ],
+    [
+     489,
+     328
+    ],
+    [
+     111,
+     423
+    ],
+    [
+     219,
+     423
+    ],
+    [
+     327,
+     423
+    ],
+    [
+     435,
+     423
+    ],
+    [
+     543,
+     423
+    ]
+   ],
+   "icon": 36,
+   "iconDy": -10,
+   "empty": {
+    "size": 30,
+    "color": "#9a9a9a"
+   },
+   "label": {
+    "dy": 29,
+    "font": "Rajdhani-SemiBold",
+    "size": 13,
+    "color": "#000000",
+    "ls": 1.5,
+    "upper": true
+   }
+  },
+  "recent": {
+   "header": {
+    "text": "RECENT",
+    "x": 42,
+    "y": 540,
+    "font": "Rajdhani-SemiBold",
+    "size": 14,
+    "ls": 4,
+    "color": "#000000",
+    "bullet": {
+     "x": 29,
+     "y": 535,
+     "r": 6
+    }
+   },
+   "y": 556,
+   "h5": 150,
+   "frame": "cut",
+   "title": {
+    "font": "Rajdhani-SemiBold",
+    "size": 14,
+    "dy": 19,
+    "color": "#000000"
+   },
+   "sub": {
+    "font": "Rajdhani-Medium",
+    "size": 12,
+    "dy": 34,
+    "color": "#555555"
+   }
+  },
+  "manta": {
+   "texts": [
+    {
+     "k": "time",
+     "x": 62,
+     "y": 160,
+     "font": "Rajdhani-SemiBold",
+     "size": 92,
+     "color": "#000000"
+    },
+    {
+     "k": "dateWk",
+     "x": 66,
+     "y": 196,
+     "font": "Rajdhani-Medium",
+     "size": 18,
+     "color": "#000000"
+    }
+   ],
+   "cal": {
+    "x": 330,
+    "y": 74,
+    "w": 200,
+    "h": 146,
+    "headH": 20,
+    "headFont": "Rajdhani-SemiBold",
+    "headSize": 11,
+    "dayFont": "Rajdhani-SemiBold",
+    "daySize": 14,
+    "col": "#000000",
+    "dim": "#000000",
+    "weekend": "#000000",
+    "dy": 5,
+    "today": "hex"
+   },
+   "battery": {
+    "type": "hexes",
+    "x": 72,
+    "y": 212
+   }
+  },
+  "nomad": {
+   "texts": [
+    {
+     "k": "time",
+     "x": 62,
+     "y": 186,
+     "font": "Rajdhani-SemiBold",
+     "size": 112,
+     "color": "#000000"
+    },
+    {
+     "k": "weekday",
+     "x": 336,
+     "y": 116,
+     "font": "Rajdhani-Medium",
+     "size": 22,
+     "color": "#000000"
+    },
+    {
+     "k": "dayMonth",
+     "x": 336,
+     "y": 150,
+     "font": "Rajdhani-SemiBold",
+     "size": 32,
+     "color": "#000000"
+    },
+    {
+     "k": "weekU",
+     "x": 336,
+     "y": 184,
+     "font": "Rajdhani-SemiBold",
+     "size": 14,
+     "color": "#000000",
+     "ls": 3
+    }
+   ],
+   "battery": {
+    "type": "hexes",
+    "x": 445,
+    "y": 179
+   }
+  }
+ },
+ "ready": {
+  "name": "Ready",
+  "bg": "#7a7a7a",
+  "ink": "#222222",
+  "screen": "#ececec",
+  "mid": "#6b6b6b",
+  "ctrls": [
+   [
+    "gear",
+    46,
+    66
+   ],
+   [
+    "refresh",
+    518,
+    66
+   ],
+   [
+    "fold",
+    552,
+    66
+   ]
+  ],
+  "buttons": {
+   "manta": {
+    "pos": [
+     [
+      78,
+      370
+     ],
+     [
+      189,
+      370
+     ],
+     [
+      300,
+      370
+     ],
+     [
+      411,
+      370
+     ],
+     [
+      522,
+      370
+     ],
+     [
+      78,
+      462
+     ],
+     [
+      189,
+      462
+     ],
+     [
+      300,
+      462
+     ],
+     [
+      411,
+      462
+     ],
+     [
+      522,
+      462
+     ]
+    ],
+    "s": 0.78
+   },
+   "nomad": {
+    "pos": [
+     [
+      78,
+      316
+     ],
+     [
+      189,
+      316
+     ],
+     [
+      300,
+      316
+     ],
+     [
+      411,
+      316
+     ],
+     [
+      522,
+      316
+     ],
+     [
+      78,
+      438
+     ],
+     [
+      189,
+      438
+     ],
+     [
+      300,
+      438
+     ],
+     [
+      411,
+      438
+     ],
+     [
+      522,
+      438
+     ]
+    ],
+    "s": 1
+   },
+   "box": 72,
+   "icon": 48,
+   "iconDy": -6,
+   "empty": {
+    "size": 26,
+    "color": "#6b6b6b"
+   },
+   "label": {
+    "font": "PressStart2P-Regular",
+    "size": 9,
+    "color": "#222222",
+    "upper": true
+   }
+  },
+  "recent": {
+   "x": 44,
+   "y": 546,
+   "rowH": 22,
+   "frame": "list"
+  },
+  "manta": {
+   "texts": [
+    {
+     "k": "readyDate",
+     "x": 300,
+     "y": 94,
+     "font": "PressStart2P-Regular",
+     "size": 12,
+     "color": "#222222",
+     "align": "center"
+    },
+    {
+     "k": "battPct",
+     "x": 236,
+     "y": 234,
+     "font": "PressStart2P-Regular",
+     "size": 12,
+     "color": "#222222"
+    }
+   ],
+   "blockTime": {
+    "x": 46,
+    "y": 142,
+    "cell": 8
+   },
+   "readyCal": {
+    "x": 318,
+    "y": 196,
+    "head": {
+     "x": 438,
+     "y": 144
+    },
+    "colW": 36,
+    "rowH": 23
+   },
+   "battery": {
+    "type": "blocks",
+    "x": 97,
+    "y": 222,
+    "w": 10,
+    "h": 12,
+    "step": 13
+   }
+  },
+  "nomad": {
+   "texts": [
+    {
+     "k": "readyDate",
+     "x": 300,
+     "y": 94,
+     "font": "PressStart2P-Regular",
+     "size": 12,
+     "color": "#222222",
+     "align": "center"
+    },
+    {
+     "k": "battPct",
+     "x": 400,
+     "y": 224,
+     "font": "PressStart2P-Regular",
+     "size": 12,
+     "color": "#222222"
+    }
+   ],
+   "blockTime": {
+    "x": 46,
+    "y": 140,
+    "cell": 11
+   },
+   "battery": {
+    "type": "blocks",
+    "x": 405,
+    "y": 177,
+    "w": 11,
+    "h": 16,
+    "step": 14
+   }
+  }
+ }
+}

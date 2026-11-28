@@ -26,7 +26,7 @@ const {DashboardNative} = NativeModules;
 export const PERM_FILE_READ = 'plugin.permission.FILE:READ';
 export const PERM_FILE_WRITE = 'plugin.permission.FILE:WRITE';
 
-/** Mirror index.js's on-device log so a denied grant is visible in SuperHub_log.txt. */
+/** Mirror index.js's on-device log so a denied grant is visible in SuperHubOne_log.txt. */
 function plog(msg: string): void {
   try {
     DashboardNative?.appendLog?.(`[perm] ${msg}`).catch(() => {});
@@ -68,11 +68,11 @@ export async function ensureFilePermissions(): Promise<boolean> {
   try {
     const read = await ensure(
       PERM_FILE_READ,
-      'SuperHub reads your notes and folders to build the dashboard (stars, keywords, recent, shortcuts).',
+      'SuperHubOne reads your notes and folders to build the dashboard (stars, keywords, recent, shortcuts).',
     );
     const write = await ensure(
       PERM_FILE_WRITE,
-      'SuperHub needs write access to remove a star from a note when you tap delete.',
+      'SuperHubOne needs write access to remove a star from a note when you tap delete.',
     );
     granted = read && write;
     plog(`ensureFilePermissions read=${read} write=${write} → ${granted}`);
