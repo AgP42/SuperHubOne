@@ -964,7 +964,7 @@
  },
  "ready": {
   "name": "Ready",
-  "bg": "#7a7a7a",
+  "bg": "#ececec",
   "ink": "#222222",
   "screen": "#ececec",
   "mid": "#6b6b6b",

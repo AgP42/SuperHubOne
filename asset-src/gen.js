@@ -68,8 +68,7 @@ const STATIC = {
   },
   ready(c, M) {
     const S = SPEC.ready, fg = S.ink, mid = S.mid, P = 'PressStart2P-Regular';
-    c.fillStyle = S.bg; c.fillRect(0, 0, 600, 800);
-    c.fillStyle = S.screen; c.fillRect(26, 36, 548, 740);
+    c.fillStyle = S.screen; c.fillRect(0, 0, 600, 800); // the whole display is the screen: no grey frame
     txt(c, '**** SUPERHUBONE 64 ****', 300, 72, fnt(P, 12), fg, 'center');
     txt(c, 'READY.', 44, 126, fnt(P, 12), fg);
     S.ctrls.forEach(([k, x, y]) => ctrl(c, k === 'fold' ? 'chev' : k, x, y, fg, 2));

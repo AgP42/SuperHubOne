@@ -120,7 +120,7 @@ const READY={n:7,group:'retro',name:'Ready',keep:false,fg:'#d6d6d6',scr:'#3a3a3a
    const yb=598+(M?5:3)*22+8;txt(c,'92% BATTERY FREE.',44,yb,F,fg);txt(c,'READY.',44,yb+22,F,fg);c.fillStyle=fg;c.fillRect(44,yb+30,12,13);}
 };
 LOOKS.push(READY);
-LOOKS.push(Object.assign(Object.create(READY),{n:'7i',name:'Ready, inverted',keep:true,fg:'#222222',scr:'#ececec',mid:'#6b6b6b',border:'#7a7a7a',
+LOOKS.push(Object.assign(Object.create(READY),{n:'7i',name:'Ready, inverted',keep:true,fg:'#222222',scr:'#ececec',mid:'#6b6b6b',border:'#ececec',
  about:'The same look with the colours swapped: dark text and icons on a light screen. Easier on e-ink, which leaves faint ghosts after large dark areas.'}));
 
 // ---------------------------------------------------------------- Pencil sketch and Minimal on the Nomad, drawn in the plugins' own units

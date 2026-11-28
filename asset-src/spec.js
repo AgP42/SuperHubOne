@@ -124,7 +124,7 @@ const SPEC = {
   },
 
   ready: {
-    name: 'Ready', bg: '#7a7a7a', ink: '#222222', screen: '#ececec', mid: '#6b6b6b',
+    name: 'Ready', bg: '#ececec', ink: '#222222', screen: '#ececec', mid: '#6b6b6b',
     ctrls: [['gear', 46, 66], ['refresh', 518, 66], ['fold', 552, 66]],
     buttons: {
       manta: {pos: ten(i => [78 + (i % 5) * 111, 370 + ((i / 5) | 0) * 92]), s: 0.78, labelDy: (72 * 0.78) / 2 + 12 + 6 * 0.78},
