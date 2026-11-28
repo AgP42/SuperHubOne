@@ -4,6 +4,8 @@
 
 SuperHubOne brings together [SuperHub](https://github.com/weedwhitesandwine/SuperHub), [SuperHub-v2](https://github.com/weedwhitesandwine/SuperHub-v2) and [SuperHub-v3](https://github.com/weedwhitesandwine/SuperHub-v3), and adds four new looks. It is based on [SuperDashboard](https://github.com/AgP42/SuperDashboard) by **AgP42**, used under the MIT licence. Thank you to AgP42 for the original plugin.
 
+![SuperHubOne](docs/img/0-hero.png)
+
 ![The seven looks](docs/img/1-looks.png)
 
 ## The looks

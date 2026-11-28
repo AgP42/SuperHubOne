@@ -1,0 +1,81 @@
+<title>SuperHubOne Hero</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@300;500;700&family=IBM+Plex+Mono:wght@500&family=Inter:wght@400;500;600&family=Oxanium:wght@600;800&family=Press+Start+2P&family=Rajdhani:wght@600;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: a gallery of candidate hero pictures (3:4, greyscale, as InkHub shows them), numbered for picking. */
+:root{--ground:#e3e4e6;--panel:#f0f1f2;--ink:#131417;--muted:#43464c;--display:"Space Grotesk",system-ui,sans-serif;--body:"Inter",system-ui,sans-serif}
+body{background:var(--ground);color:var(--ink);font:16px/1.55 var(--body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 64px}
+.wrap{max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
+h1{font:700 clamp(30px,4vw,42px)/1.1 var(--display);margin:0}
+.lede{max-width:66ch;color:var(--muted);margin:4px 0 0;font-size:17px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+figure{margin:0;background:var(--panel);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+canvas{width:100%;height:auto;display:block;border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.15)}
+figcaption{display:flex;gap:10px;align-items:baseline}
+.num{font:700 14px/1 var(--display);background:var(--ink);color:#fff;border-radius:999px;padding:6px 10px}
+figcaption b{font:700 18px/1.2 var(--display)}
+figcaption span{color:var(--muted);font-size:15px}
+@media (max-width:900px){.grid{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.grid{grid-template-columns:1fr}}
+</style>
+<div class="wrap">
+  <header><h1>SuperHubOne hero picture</h1>
+  <p class="lede">Six candidates for the InkHub thumbnail, in greyscale as the Supernote shows them. Each is 1200 × 1600. Pick one by number and I'll make it full size and put it on your Manta.</p></header>
+  <div class="grid" id="grid"></div>
+</div>
+<script>
+/*DATA*/
+const W=1200,H=1600;
+const IMG={};function load(){return Promise.all(Object.entries(PREV).concat(Object.entries(ICO)).map(([k,v])=>new Promise(r=>{const i=new Image();i.onload=()=>{IMG[k]=i;r()};i.onerror=r;i.src=v;})));}
+function tablet(c,key,x,y,w,rot,shadow=true){const h=w*4/3,b=w*0.045;c.save();c.translate(x+w/2,y+h/2);c.rotate(rot*Math.PI/180);
+  if(shadow){c.shadowColor='rgba(0,0,0,.35)';c.shadowBlur=w*0.06;c.shadowOffsetY=w*0.025;}
+  c.fillStyle='#1d1e20';c.beginPath();c.roundRect(-w/2-b,-h/2-b,w+2*b,h+2*b*1.4,w*0.06);c.fill();c.shadowColor='transparent';
+  c.drawImage(IMG[key],-w/2,-h/2,w,h);c.restore();}
+function txt(c,s,x,y,font,col,align,ls){c.font=font;c.fillStyle=col;c.textAlign=align||'left';c.letterSpacing=(ls||0)+'px';c.fillText(s,x,y);c.letterSpacing='0px';}
+const D=[
+ ['Three of a kind','Orbit, Ready and Lattice fanned out under the name, on black.',c=>{
+   c.fillStyle='#141416';c.fillRect(0,0,W,H);
+   const g=c.createRadialGradient(W/2,H*0.62,50,W/2,H*0.62,W*0.8);g.addColorStop(0,'rgba(255,255,255,.14)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,W,H);
+   txt(c,'SuperHubOne',W/2,250,'700 150px "Space Grotesk"','#ffffff','center',-3);
+   txt(c,'SEVEN LOOKS · ONE HOME SCREEN',W/2,330,'500 34px "IBM Plex Mono"','#bdbfc4','center',6);
+   tablet(c,'ready-manta',90,560,430,-12);tablet(c,'lattice-manta',680,560,430,12);tablet(c,'orbit-manta',345,470,510,0);}],
+ ['The dial','Orbit large and close, the name set big in its own typeface.',c=>{
+   c.fillStyle='#f2f2f0';c.fillRect(0,0,W,H);
+   c.save();c.beginPath();c.rect(0,0,W,H);c.clip();tablet(c,'orbit-manta',300,520,880,-8);c.restore();
+   txt(c,'Super',70,210,'300 190px "Chakra Petch"','#141416','left',-4);txt(c,'HubOne',70,380,'700 190px "Chakra Petch"','#141416','left',-2);
+   txt(c,'7 LOOKS · MANTA + NOMAD',76,460,'500 32px "IBM Plex Mono"','#444','left',5);}],
+ ['Many faces','The name in four of its own looks’ typefaces, one tablet peeking in.',c=>{
+   c.fillStyle='#ffffff';c.fillRect(0,0,W,H);
+   txt(c,'SUPER',70,250,'110px "Press Start 2P"','#141416','left',4);
+   txt(c,'HUB',62,470,'800 260px Oxanium','#141416','left',4);
+   txt(c,'ONE',66,690,'700 270px Rajdhani','#141416','left',10);
+   txt(c,'Pencil sketch · Minimal · Gamer · Orbit · Interface · Lattice · Ready',72,780,'500 30px Inter','#555','left',0);
+   c.save();c.beginPath();c.rect(0,0,W,H);c.clip();tablet(c,'interface-manta',430,880,700,6);c.restore();}],
+ ['Icon wall','Rows of icons from the four new looks, the name in a clean panel across them.',c=>{
+   c.fillStyle='#f4f4f4';c.fillRect(0,0,W,H);
+   const looks=['orbit','interface','lattice','ready'],names=['notes','calendar','search','favourites','digest','study','moon','sun','heart','mail','settings','sparkles'];
+   let k=0;for(let r=0;r<11;r++)for(let col=0;col<8;col++){const n=names[(r*3+col)%names.length],lk=looks[(r+col)%4];const s=110,x=40+col*142,y=30+r*142;c.globalAlpha=(r>3&&r<7)?0.18:0.9;c.drawImage(IMG[lk+'/'+n],x,y,s,s);k++;}
+   c.globalAlpha=1;c.fillStyle='#ffffff';c.strokeStyle='#141416';c.lineWidth=6;c.beginPath();c.roundRect(90,560,W-180,440,28);c.fill();c.stroke();
+   txt(c,'SuperHubOne',W/2,780,'700 150px "Space Grotesk"','#141416','center',-3);
+   txt(c,'A home screen for Supernote, in seven looks',W/2,880,'500 40px Inter','#333','center',0);}],
+ ['Manta and Nomad','Interface on the Manta beside Ready on the Nomad, under the name.',c=>{
+   c.fillStyle='#e9eaec';c.fillRect(0,0,W,H);
+   txt(c,'SuperHubOne',W/2,230,'700 140px "Space Grotesk"','#141416','center',-3);
+   txt(c,'For the Manta and the Nomad',W/2,310,'500 40px Inter','#43464c','center',0);
+   const mw=560,nw=Math.round(mw*0.73),top=470;tablet(c,'interface-manta',70,top,mw,0);tablet(c,'ready-nomad',70+mw+90,top+(mw-nw)*4/3,nw,0);}],
+ ['Cascade','All seven looks dealt like cards, the name in big type above.',c=>{
+   c.fillStyle='#141416';c.fillRect(0,0,W,H);
+   txt(c,'SuperHubOne',80,230,'700 150px "Space Grotesk"','#ffffff','left',-3);
+   txt(c,'Seven looks. One home screen.',86,310,'400 42px Inter','#c6c8cc','left',0);
+   const order=['pencil','minimal','gamer','orbit','interface','lattice','ready'];
+   order.forEach((k,i)=>tablet(c,k+'-manta',60+i*118,430+i*86,520,-6+i*2));}],
+];
+function build(){const grid=document.getElementById('grid');D.forEach(([name,about,fn],i)=>{const f=document.createElement('figure');const cv=document.createElement('canvas');cv.width=W;cv.height=H;cv.setAttribute('role','img');cv.setAttribute('aria-label',name);
+  const c=cv.getContext('2d');fn(c);
+  // greyscale, as on the Supernote
+  const d=c.getImageData(0,0,W,H),p=d.data;for(let j=0;j<p.length;j+=4){const v=p[j]*.299+p[j+1]*.587+p[j+2]*.114;p[j]=p[j+1]=p[j+2]=v;}c.putImageData(d,0,0);
+  f.appendChild(cv);const cap=document.createElement('figcaption');cap.innerHTML=`<span class="num">${i+1}</span><div><b>${name}</b><br><span>${about}</span></div>`;f.appendChild(cap);grid.appendChild(f);});}
+const FONTS=['700 40px "Space Grotesk"','300 40px "Chakra Petch"','700 40px "Chakra Petch"','500 40px "IBM Plex Mono"','40px "Press Start 2P"','800 40px Oxanium','700 40px Rajdhani','500 40px Inter','400 40px Inter'];
+Promise.race([Promise.all(FONTS.map(f=>document.fonts.load(f).catch(()=>{}))).then(load),new Promise(r=>setTimeout(r,6000))]).then(build);
+</script>
