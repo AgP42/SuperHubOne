@@ -5,7 +5,7 @@
 // scaled to the screen (Manta 960 x 1280 device units, Nomad 702 x 936). y values of texts are baselines.
 const FONT = {
   monoM: 'IBMPlexMono-Medium', monoR: 'IBMPlexMono-Regular', chakL: 'ChakraPetch-Light', chakM: 'ChakraPetch-Medium',
-  ox: 'Oxanium-SemiBold', rajM: 'Rajdhani-Medium', rajS: 'Rajdhani-SemiBold', press: 'PressStart2P-Regular',
+  ox: 'Oxanium-SemiBold', rajM: 'Rajdhani-Medium', rajS: 'Rajdhani-SemiBold', press: 'PetMe64',
 };
 const ten = f => Array.from({length: 10}, (_, i) => f(i));
 // the same button positions on both tablets, the names `labelDy` below each button's centre
@@ -124,31 +124,31 @@ const SPEC = {
   },
 
   ready: {
-    name: 'Ready', bg: '#ececec', ink: '#222222', screen: '#ececec', mid: '#6b6b6b',
+    name: 'Ready', bg: '#ececec', ink: '#222222', screen: '#ececec', mid: '#6b6b6b', font: FONT.press,
     ctrls: [['gear', 46, 66], ['refresh', 518, 66], ['fold', 552, 66]],
     buttons: {
       manta: {pos: ten(i => [78 + (i % 5) * 111, 370 + ((i / 5) | 0) * 92]), s: 0.78, labelDy: (72 * 0.78) / 2 + 12 + 6 * 0.78},
-      nomad: {pos: ten(i => [78 + (i % 5) * 111, 316 + ((i / 5) | 0) * 122]), s: 1, labelDy: 72 / 2 + 12 + 6},
+      nomad: {pos: ten(i => [78 + (i % 5) * 111, 372 + ((i / 5) | 0) * 108]), s: 1, labelDy: 72 / 2 + 12 + 6},
       box: 72, icon: 48, iconDy: -6, empty: {font: FONT.press, size: 26, color: '#6b6b6b'},
       label: {font: FONT.press, size: 9, color: '#222222', upper: true},
     },
-    recent: {x: 44, y: 546, rowH: 22, frame: 'list'},
+    // the battery is the listing's last line ("92% BATTERY FREE."), shown even when recent pages are off
+    recent: {x: 44, y: 546, yNomad: 566, rowH: 22, frame: 'list'},
     manta: {
       texts: [
         {k: 'readyDate', x: 300, y: 94, font: FONT.press, size: 12, color: '#222222', align: 'center'},
-        {k: 'battPct', x: 236, y: 234, font: FONT.press, size: 12, color: '#222222'},
       ],
       blockTime: {x: 46, y: 142, cell: 8},
       readyCal: {x: 318, y: 196, head: {x: 438, y: 144}, colW: 36, rowH: 23},
-      battery: {type: 'blocks', x: 97, y: 222, w: 10, h: 12, step: 13},
+      battery: {type: 'none'},
     },
     nomad: {
       texts: [
         {k: 'readyDate', x: 300, y: 94, font: FONT.press, size: 12, color: '#222222', align: 'center'},
-        {k: 'battPct', x: 400, y: 224, font: FONT.press, size: 12, color: '#222222'},
       ],
-      blockTime: {x: 46, y: 140, cell: 11},
-      battery: {type: 'blocks', x: 405, y: 177, w: 11, h: 16, step: 14},
+      blockTime: {x: 46, y: 146, cell: 9},
+      readyCal: {x: 318, y: 196, head: {x: 438, y: 144}, colW: 36, rowH: 23},
+      battery: {type: 'none'},
     },
   },
 };

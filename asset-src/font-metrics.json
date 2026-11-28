@@ -41,13 +41,6 @@
   "winAsc": 1.0,
   "lineGap": 0.25
  },
- "PressStart2P-Regular": {
-  "asc": 1.0,
-  "desc": 0.0,
-  "typoAsc": 1.0,
-  "winAsc": 1.0,
-  "lineGap": 0.0
- },
  "Rajdhani-Medium": {
   "asc": 0.93,
   "desc": 0.346,
@@ -61,5 +54,9 @@
   "typoAsc": 0.93,
   "winAsc": 0.93,
   "lineGap": 0.0
+ },
+ "PetMe64": {
+  "asc": 0.875,
+  "desc": 0.125
  }
 }

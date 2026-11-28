@@ -968,6 +968,7 @@
   "ink": "#222222",
   "screen": "#ececec",
   "mid": "#6b6b6b",
+  "font": "PetMe64",
   "ctrls": [
    [
     "gear",
@@ -1036,43 +1037,43 @@
     "pos": [
      [
       78,
-      316
+      372
      ],
      [
       189,
-      316
+      372
      ],
      [
       300,
-      316
+      372
      ],
      [
       411,
-      316
+      372
      ],
      [
       522,
-      316
+      372
      ],
      [
       78,
-      438
+      480
      ],
      [
       189,
-      438
+      480
      ],
      [
       300,
-      438
+      480
      ],
      [
       411,
-      438
+      480
      ],
      [
       522,
-      438
+      480
      ]
     ],
     "s": 1,
@@ -1082,12 +1083,12 @@
    "icon": 48,
    "iconDy": -6,
    "empty": {
-    "font": "PressStart2P-Regular",
+    "font": "PetMe64",
     "size": 26,
     "color": "#6b6b6b"
    },
    "label": {
-    "font": "PressStart2P-Regular",
+    "font": "PetMe64",
     "size": 9,
     "color": "#222222",
     "upper": true
@@ -1096,6 +1097,7 @@
   "recent": {
    "x": 44,
    "y": 546,
+   "yNomad": 566,
    "rowH": 22,
    "frame": "list"
   },
@@ -1105,18 +1107,10 @@
      "k": "readyDate",
      "x": 300,
      "y": 94,
-     "font": "PressStart2P-Regular",
+     "font": "PetMe64",
      "size": 12,
      "color": "#222222",
      "align": "center"
-    },
-    {
-     "k": "battPct",
-     "x": 236,
-     "y": 234,
-     "font": "PressStart2P-Regular",
-     "size": 12,
-     "color": "#222222"
     }
    ],
    "blockTime": {
@@ -1135,12 +1129,7 @@
     "rowH": 23
    },
    "battery": {
-    "type": "blocks",
-    "x": 97,
-    "y": 222,
-    "w": 10,
-    "h": 12,
-    "step": 13
+    "type": "none"
    }
   },
   "nomad": {
@@ -1149,32 +1138,29 @@
      "k": "readyDate",
      "x": 300,
      "y": 94,
-     "font": "PressStart2P-Regular",
+     "font": "PetMe64",
      "size": 12,
      "color": "#222222",
      "align": "center"
-    },
-    {
-     "k": "battPct",
-     "x": 400,
-     "y": 224,
-     "font": "PressStart2P-Regular",
-     "size": 12,
-     "color": "#222222"
     }
    ],
    "blockTime": {
     "x": 46,
-    "y": 140,
-    "cell": 11
+    "y": 146,
+    "cell": 9
+   },
+   "readyCal": {
+    "x": 318,
+    "y": 196,
+    "head": {
+     "x": 438,
+     "y": 144
+    },
+    "colW": 36,
+    "rowH": 23
    },
    "battery": {
-    "type": "blocks",
-    "x": 405,
-    "y": 177,
-    "w": 11,
-    "h": 16,
-    "step": 14
+    "type": "none"
    }
   }
  },

@@ -67,18 +67,13 @@ const STATIC = {
     S.buttons.manta.pos.forEach(([cx, cy]) => shape(hexPts(cx, cy, 58)));
   },
   ready(c, M) {
-    const S = SPEC.ready, fg = S.ink, mid = S.mid, P = 'PressStart2P-Regular';
+    const S = SPEC.ready, fg = S.ink, mid = S.mid, P = S.font;
     c.fillStyle = S.screen; c.fillRect(0, 0, 600, 800); // the whole display is the screen: no grey frame
     txt(c, '**** SUPERHUBONE 64 ****', 300, 72, fnt(P, 12), fg, 'center');
     txt(c, 'READY.', 44, 126, fnt(P, 12), fg);
     S.ctrls.forEach(([k, x, y]) => ctrl(c, k === 'fold' ? 'chev' : k, x, y, fg, 2));
-    c.strokeStyle = fg; c.lineWidth = 3;
-    if (M) {
-      txt(c, 'BAT', 46, 232, fnt(P, 12), mid); c.strokeRect(92, 218, 132, 20);
-      txt(c, 'MO TU WE TH FR SA SU', 318, 170, fnt(P, 12), mid);
-    } else {
-      txt(c, 'BATTERY', 400, 160, fnt(P, 12), mid); c.strokeRect(400, 172, 140, 26);
-    }
+    // the calendar's weekday row, on both tablets (the battery is the listing's last line, not up here)
+    txt(c, 'MO TU WE TH FR SA SU', 318, 170, fnt(P, 12), mid);
     const B = M ? S.buttons.manta : S.buttons.nomad;
     B.pos.forEach(([cx, cy]) => { const s = B.s, w = 72 * s; c.strokeStyle = mid; c.lineWidth = 4 * s; c.strokeRect(cx - w / 2, cy - w / 2 - 6 * s, w, w); });
   },

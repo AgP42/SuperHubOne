@@ -12,6 +12,7 @@ import {
   DockItem,
   DEFAULT_HOME,
   deleteProfile,
+  deviceTag,
   listProfiles,
   loadConfig,
   loadProfile,
@@ -590,6 +591,8 @@ export function HubSettings(): React.JSX.Element {
   const [userIcons, setUserIcons] = useState<string[]>([]);
   const [more, setMore] = useState(false);
   const {width: screenW} = useWindowDimensions();
+  const [tag, setTag] = useState('');
+  useEffect(() => void deviceTag().then(setTag), []);
   const scroller = useRef<ScrollView | null>(null);
   useEffect(() => {
     loadConfig().then(c => {
@@ -792,7 +795,7 @@ export function HubSettings(): React.JSX.Element {
               <Btn primary label="Change look" onPress={() => go('gallery')} />
             </View>
             <Text style={{fontSize: T.small, color: GREY, marginTop: 4}}>
-              Layout: {layoutText} ·{' '}
+              {tag ? `This Supernote: ${tag} · ` : ''}Layout: {layoutText} ·{' '}
               <Text style={{color: INK, fontWeight: '700', textDecorationLine: 'underline'}} onPress={() => go('device')}>
                 change
               </Text>
@@ -963,7 +966,9 @@ export function HubSettings(): React.JSX.Element {
               />
             </Card>
 
-            <Card title="Saved copies of your settings" note="Keep a named copy of everything above and bring it back after a reset or on another Supernote.">
+            <Card
+              title="Saved copies of your settings"
+              note="Keep a named copy of everything above and bring it back after a reset or on another Supernote. Each Supernote keeps its own settings, even when your Supernotes sync, so changing the look on one never changes the other. To give a second Supernote the same set-up, save a copy here and load it there.">
               <View style={st.row}>
                 <Btn label="Open saved copies" onPress={() => setPicker({kind: 'backups'})} />
                 <Btn label="Empty all buttons" onPress={() => update(c => void (c.home.dock = JSON.parse(JSON.stringify(DEFAULT_HOME.dock))))} />

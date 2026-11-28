@@ -11,10 +11,32 @@ import {AppItem} from './apps';
 
 const {DashboardNative} = NativeModules;
 
-const CONFIG_PATH = '/storage/emulated/0/MyStyle/Plugins/SuperHubOne/config.json';
-/** A second copy written with every save, used when config.json is missing or unreadable
+const DIR = '/storage/emulated/0/MyStyle/Plugins/SuperHubOne';
+/** 1.0.0 kept one settings file for every tablet. MyStyle syncs between a person's Supernotes, so two
+ *  tablets then wrote the same file and the sync made CONFLICT copies. Now each tablet has its own
+ *  (config.<Model>-<last 4 of serial>.json); the shared file is only read once, to start from. */
+const SHARED_PATH = `${DIR}/config.json`;
+
+/** This tablet's own name for its settings file, e.g. "Nomad-6493". */
+let tagPromise: Promise<string> | null = null;
+export function deviceTag(): Promise<string> {
+  if (!tagPromise)
+    tagPromise = (async () => {
+      try {
+        const d = await DashboardNative.getDeviceTag();
+        const model = String(d?.model ?? '').replace(/^Supernote\s*/i, '').replace(/[^A-Za-z0-9]+/g, '') || 'Supernote';
+        const serial = String(d?.serial ?? '').replace(/[^A-Za-z0-9]/g, '');
+        return serial ? `${model}-${serial.slice(-4)}` : model;
+      } catch {
+        return 'Supernote';
+      }
+    })();
+  return tagPromise;
+}
+const configPath = async () => `${DIR}/config.${await deviceTag()}.json`;
+/** A second copy written with every save, used when the settings file is missing or unreadable
  *  (e.g. half-synced), so a bad read never starts the user from blank buttons. */
-const BACKUP_PATH = '/storage/emulated/0/MyStyle/Plugins/SuperHubOne/config.backup.json';
+const backupPath = async () => `${DIR}/config.${await deviceTag()}.backup.json`;
 
 /** Max recent files a block can show. We rebuild the recent list ourselves from
  *  file mtime (the device's /Recent is out of scope on current firmware), so the
@@ -387,7 +409,7 @@ async function fileExists(path: string): Promise<boolean> {
  *  from the config object alone. */
 export async function hasSavedConfig(): Promise<boolean> {
   return (
-    (await readJson(CONFIG_PATH)) != null
+    (await readJson(await configPath())) != null
   );
 }
 
@@ -412,6 +434,7 @@ export function loadConfig(): Promise<DashboardConfig> {
 
 /** Read the settings file (or its backup); on a true first open, an existing SuperHub's settings. */
 async function readConfig(): Promise<DashboardConfig> {
+  const CONFIG_PATH = await configPath(), BACKUP_PATH = await backupPath();
   let text = await readJson(CONFIG_PATH);
   try {
     if (text) JSON.parse(text);
@@ -419,11 +442,17 @@ async function readConfig(): Promise<DashboardConfig> {
     text = null;
   }
   if (!text) text = await readJson(BACKUP_PATH);
+  // This tablet's first open of a version with per-tablet files: start from the shared 1.0.0 settings.
+  let adopt = false;
+  if (!text && !(await fileExists(CONFIG_PATH)) && !(await fileExists(BACKUP_PATH))) {
+    text = await readJson(SHARED_PATH);
+    adopt = !!text;
+  }
   // First open: start from an existing SuperHub's settings (buttons, favourites, clips...) when there is one,
   // in the look that SuperHub had. The look gallery still opens, so the choice can be changed. Only when
   // SuperHubOne has never saved anything: a file that exists but can't be read is never replaced.
   let from = false;
-  if (!text && !(await fileExists(CONFIG_PATH)) && !(await fileExists(BACKUP_PATH))) {
+  if (!text && !(await fileExists(CONFIG_PATH)) && !(await fileExists(BACKUP_PATH)) && !(await fileExists(SHARED_PATH))) {
     const olds = await Promise.all(OLD_HUBS.map(([dir]) => readJson(`/storage/emulated/0/MyStyle/Plugins/${dir}/config.json`)));
     for (let i = 0; i < OLD_HUBS.length && !from; i++) {
       try {
@@ -451,7 +480,7 @@ async function readConfig(): Promise<DashboardConfig> {
       }
     } catch {}
   }
-  if (from) saveConfig(cfg);
+  if (from || adopt) saveConfig(cfg);
   applyLogSetting(cfg);
   return cfg;
 }
@@ -470,8 +499,8 @@ async function writeOut(): Promise<boolean> {
     const json = JSON.stringify(pending, null, 2);
     pending = null;
     try {
-      await DashboardNative.writeFile(CONFIG_PATH, json);
-      DashboardNative.writeFile(BACKUP_PATH, json).catch(() => {});
+      await DashboardNative.writeFile(await configPath(), json);
+      DashboardNative.writeFile(await backupPath(), json).catch(() => {});
     } catch {
       ok = false;
     }

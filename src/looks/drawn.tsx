@@ -95,7 +95,7 @@ function Calendar({g, S, D, now, onDay}: {g: Geo; S: any; D: any; now: Date; onD
   const pick = (d: number) => (onDay ? () => onDay(new Date(now.getFullYear(), now.getMonth(), d)) : undefined);
   if (D.readyCal) {
     // Ready: text columns, today in reverse
-    const C = D.readyCal, P = 'PressStart2P-Regular';
+    const C = D.readyCal, P = S.font;
     return (
       <>
         <T g={g} x={C.head.x} y={C.head.y} font={P} size={12} color={S.ink} align="center" text={textFor('monthYearU', now, null, true)} />
@@ -143,7 +143,7 @@ function Calendar({g, S, D, now, onDay}: {g: Geo; S: any; D: any; now: Date; onD
 
 // ---------------------------------------------------------------- the battery, in each look's own way
 function Battery({g, S, B, level}: {g: Geo; S: any; B: any; level: number | null}) {
-  if (level === null) return null; // unknown: draw nothing rather than a full or empty battery
+  if (level === null || B.type === 'none') return null; // unknown: draw nothing rather than a full or empty battery
   if (B.type === 'arc') {
     const r = B.r + 6;
     return <Image source={ARC[B.set as 'm' | 'n'][Math.round(level / 5)]} style={at(g, B.cx - r, B.cy - r, 2 * r, 2 * r)} resizeMode="stretch" fadeDuration={0} />;
@@ -169,7 +169,7 @@ function BlockTime({g, S, B, time, ampm}: {g: Geo; S: any; B: any; time: string;
   return (
     <>
       {cells}
-      {ampm ? <T g={g} x={x} y={B.y + 7 * B.cell} font="PressStart2P-Regular" size={B.cell * 1.6} color={S.ink} text={ampm} /> : null}
+      {ampm ? <T g={g} x={x} y={B.y + 7 * B.cell} font={S.font} size={B.cell * 1.6} color={S.ink} text={ampm} /> : null}
     </>
   );
 }
@@ -206,23 +206,28 @@ function Buttons({g, look, S, nomad, items, onBlock, onNewNote}: {
 // ---------------------------------------------------------------- recent pages
 type Thumbs = ReturnType<typeof useRecentThumbs>;
 
-function RecentPages({g, S, nomad, thumbs, level}: {g: Geo; S: any; nomad: boolean; thumbs: Thumbs; level: number | null}) {
+function RecentPages({g, S, nomad, thumbs, level, show = true}: {g: Geo; S: any; nomad: boolean; thumbs: Thumbs; level: number | null; show?: boolean}) {
   const R = S.recent;
   const list = thumbs ?? [];
   if (R.frame === 'list') {
-    // Ready: a disk directory listing, one row per recent page
-    const P = 'PressStart2P-Regular', fg = S.ink;
-    const yb = R.y + 52 + Math.max(list.length, 1) * R.rowH + 8;
+    // Ready: a disk directory listing, one row per recent page, ending with the battery; with recent
+    // pages off, just the battery and READY.
+    const P = S.font, fg = S.ink, y0 = nomad && R.yNomad ? R.yNomad : R.y;
+    const yb = show ? y0 + 52 + Math.max(list.length, 1) * R.rowH + 8 : y0;
     return (
       <>
-        <T g={g} x={R.x} y={R.y} font={P} size={12} color={fg} text={'LOAD"$",8'} />
-        <View style={[at(g, 68, R.y + 14, 216, 15), {backgroundColor: fg}]} />
-        <T g={g} x={R.x} y={R.y + 27} font={P} size={12} color={fg} text="0" />
-        <T g={g} x={70} y={R.y + 27} font={P} size={12} color={S.screen} text={'"RECENT PAGES"'} />
-        {list.map((t, i) => {
+        {show && (
+          <>
+            <T g={g} x={R.x} y={y0} font={P} size={12} color={fg} text={'LOAD"$",8'} />
+            <View style={[at(g, 68, y0 + 14, 216, 15), {backgroundColor: fg}]} />
+            <T g={g} x={R.x} y={y0 + 27} font={P} size={12} color={fg} text="0" />
+            <T g={g} x={70} y={y0 + 27} font={P} size={12} color={S.screen} text={'"RECENT PAGES"'} />
+          </>
+        )}
+        {show && list.map((t, i) => {
           const nm = noteTitle(t.path).toUpperCase().slice(0, 15);
           const short = ago(t.mtime).replace('just now', 'NOW').replace(/ min ago/, 'M').replace(/ h ago/, 'H').replace('yesterday', '1D').replace(/ days ago/, 'D').toUpperCase();
-          return <T g={g} key={t.path} x={R.x} y={R.y + 52 + i * R.rowH} font={P} size={12} color={fg} text={`${i + 1}  "${nm}"`.padEnd(24, ' ') + short} onPress={() => openFile(t.path, 0)} />;
+          return <T g={g} key={t.path} x={R.x} y={y0 + 52 + i * R.rowH} font={P} size={12} color={fg} text={`${i + 1}  "${nm}"`.padEnd(24, ' ') + short} onPress={() => openFile(t.path, 0)} />;
         })}
         <T g={g} x={R.x} y={yb} font={P} size={12} color={fg} text={`${level ?? '--'}% BATTERY FREE.`} />
         <T g={g} x={R.x} y={yb + 22} font={P} size={12} color={fg} text="READY." />
@@ -293,7 +298,11 @@ export function DrawnHome({look, nomad, items, hour24, recent, nonce, onBlock, o
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const calendar = useMemo(() => <Calendar g={g} S={S} D={D} now={now} onDay={onDay} />, [g, look, nomad, day, onDay]);
   const buttons = useMemo(() => <Buttons g={g} look={look} S={S} nomad={nomad} items={items} onBlock={onBlock} onNewNote={onNewNote} />, [g, look, nomad, items, onBlock, onNewNote]); // eslint-disable-line react-hooks/exhaustive-deps
-  const recentPages = useMemo(() => (recent ? <RecentPages g={g} S={S} nomad={nomad} thumbs={thumbs} level={level} /> : null), [g, look, nomad, recent, thumbs, level]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Ready's listing also carries the battery, so it stays (battery line only) when recent pages are off
+  const recentPages = useMemo(
+    () => (recent || S.recent.frame === 'list' ? <RecentPages g={g} S={S} nomad={nomad} thumbs={thumbs} level={level} show={recent} /> : null),
+    [g, look, nomad, recent, thumbs, level], // eslint-disable-line react-hooks/exhaustive-deps
+  );
 
   return (
     <View

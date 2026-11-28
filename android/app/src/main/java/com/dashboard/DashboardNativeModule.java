@@ -703,6 +703,26 @@ public class DashboardNativeModule extends ReactContextBaseJavaModule {
         }
     }
 
+    /** Which Supernote this is: its model ("Supernote Nomad") and serial number (falling back to the
+     *  Android ID), so each tablet can keep its own settings file in a MyStyle folder that syncs. */
+    @ReactMethod
+    public void getDeviceTag(Promise promise) {
+        String serial = "";
+        try {
+            Class<?> sp = Class.forName("android.os.SystemProperties");
+            serial = (String) sp.getMethod("get", String.class).invoke(null, "ro.serialno");
+        } catch (Exception e) {}
+        if (serial == null || serial.isEmpty() || "unknown".equalsIgnoreCase(serial)) {
+            try {
+                serial = android.provider.Settings.Secure.getString(getReactApplicationContext().getContentResolver(), android.provider.Settings.Secure.ANDROID_ID);
+            } catch (Exception e) {}
+        }
+        WritableMap m = Arguments.createMap();
+        m.putString("model", Build.MODEL == null ? "" : Build.MODEL);
+        m.putString("serial", serial == null ? "" : serial);
+        promise.resolve(m);
+    }
+
     /** Register a font that registerFontBase64 already saved, without sending it again: resolves false
      *  when there is no saved copy yet (the first start), so the caller sends the base64 once. */
     @ReactMethod

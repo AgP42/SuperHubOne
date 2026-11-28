@@ -21,7 +21,6 @@ function fontsOf(look: string): string[] {
       }
   };
   walk((SPEC as any)[look]);
-  if (look === 'ready') out.add('PressStart2P-Regular');
   return [...out];
 }
 
@@ -33,8 +32,8 @@ export async function registerLookFonts(look: string): Promise<void> {
       try {
         let ok = await DashboardNative?.registerCachedFont?.(family);
         if (!ok) {
-          const {LOOK_FONTS} = require('./looks');
-          if (LOOK_FONTS[family]) ok = await DashboardNative?.registerFontBase64?.(LOOK_FONTS[family], family);
+          const b64 = family === 'PetMe64' ? require('./petme').PETME64_B64 : require('./looks').LOOK_FONTS[family];
+          if (b64) ok = await DashboardNative?.registerFontBase64?.(b64, family);
         }
         if (ok) done.add(family);
       } catch {}

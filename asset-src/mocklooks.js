@@ -106,18 +106,16 @@ const READY={n:7,group:'retro',name:'Ready',keep:false,fg:'#d6d6d6',scr:'#3a3a3a
    pixel(c,b[0],cx,cy-6*s,48*s,20,this.fg,1.0);txt(c,b[1].toUpperCase(),cx,cy+w/2+12+6*s,`${Math.max(9,9*s)}px "Press Start 2P"`,this.fg,'center');},
  draw(c,W,H,M){const F='12px "Press Start 2P"',fg=this.fg,mid=this.mid;c.fillStyle=this.border;c.fillRect(0,0,W,H);c.fillStyle=this.scr;c.fillRect(26,36,W-52,H-60);
    txt(c,'**** SUPERHUBONE 64 ****',300,72,F,fg,'center');txt(c,'TUE 24 NOV 2026  WK 48',300,94,F,fg,'center');txt(c,'READY.',44,126,F,fg);[['gear',46,66],['refresh',518,66],['chev',552,66]].forEach(([k,x,y])=>ctrl(c,k,x,y,fg,2));
-   if(M){blockText(c,'09:41',46,142,8,fg);
-     txt(c,'BAT',46,232,F,mid);c.strokeStyle=fg;c.lineWidth=3;c.strokeRect(92,218,132,20);c.fillStyle=fg;for(let k=0;k<9;k++)c.fillRect(97+k*13,222,10,12);txt(c,'92%',236,234,F,fg);
+   {blockText(c,'09:41',46,M?142:146,M?8:9,fg);
      const x0=318,f12='12px "Press Start 2P"';txt(c,'NOVEMBER 2026',x0+120,144,f12,fg,'center');txt(c,'MO TU WE TH FR SA SU',x0,170,f12,mid);
      monthCells().forEach(({d,row,col})=>{const x=x0+col*36,y=196+row*23;const s=String(d).padStart(2,' ');
        if(d===24){c.fillStyle=fg;c.fillRect(x-3,y-14,30,18);txt(c,s,x,y,f12,this.scr);}else txt(c,s,x,y,f12,fg);});
-   }else{blockText(c,'09:41',46,140,11,fg);
-     txt(c,'BATTERY',400,160,F,mid);c.strokeStyle=fg;c.lineWidth=3;c.strokeRect(400,172,140,26);c.fillStyle=fg;for(let k=0;k<9;k++)c.fillRect(405+k*14,177,11,16);txt(c,'92%',400,224,F,fg);}
-   BTN.forEach((b,i)=>M?this.tile(c,b,78+(i%5)*111,370+(i/5|0)*92,.78):this.tile(c,b,78+(i%5)*111,316+(i/5|0)*122,1));
-   txt(c,'LOAD"$",8',44,546,F,fg);
-   c.fillStyle=fg;c.fillRect(68,560,12*18,15);txt(c,'0',44,573,F,fg);txt(c,'"RECENT PAGES"   ',70,573,F,this.scr);
-   RECENT.slice(0,M?5:3).forEach((r,i)=>txt(c,`${i+1}  "${r[0].toUpperCase()}"`.padEnd(24,' ')+r[2],44,598+i*22,F,fg));
-   const yb=598+(M?5:3)*22+8;txt(c,'92% BATTERY FREE.',44,yb,F,fg);txt(c,'READY.',44,yb+22,F,fg);c.fillStyle=fg;c.fillRect(44,yb+30,12,13);}
+   }
+   BTN.forEach((b,i)=>M?this.tile(c,b,78+(i%5)*111,370+(i/5|0)*92,.78):this.tile(c,b,78+(i%5)*111,372+(i/5|0)*108,1));
+   const y0=M?546:566;txt(c,'LOAD"$",8',44,y0,F,fg);
+   c.fillStyle=fg;c.fillRect(68,y0+14,12*18,15);txt(c,'0',44,y0+27,F,fg);txt(c,'"RECENT PAGES"   ',70,y0+27,F,this.scr);
+   RECENT.slice(0,M?5:3).forEach((r,i)=>txt(c,`${i+1}  "${r[0].toUpperCase()}"`.padEnd(24,' ')+r[2],44,y0+52+i*22,F,fg));
+   const yb=y0+52+(M?5:3)*22+8;txt(c,'92% BATTERY FREE.',44,yb,F,fg);txt(c,'READY.',44,yb+22,F,fg);c.fillStyle=fg;c.fillRect(44,yb+30,12,13);}
 };
 LOOKS.push(READY);
 LOOKS.push(Object.assign(Object.create(READY),{n:'7i',name:'Ready, inverted',keep:true,fg:'#222222',scr:'#ececec',mid:'#6b6b6b',border:'#ececec',

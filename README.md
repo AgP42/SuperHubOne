@@ -78,7 +78,15 @@ To change look later, open settings with the gear and tap **Change look**.
 
 ## Your settings
 
-Settings are saved as you change them, in `MyStyle/Plugins/SuperHubOne/config.json`, with an automatic backup beside it. Updating or reinstalling SuperHubOne keeps them. Under **Saved copies of your settings** you can keep named copies and bring them back.
+Settings are saved as you change them, in `MyStyle/Plugins/SuperHubOne/config.<your Supernote>.json`, with an automatic backup beside it. Updating or reinstalling SuperHubOne keeps them. Under **Saved copies of your settings** you can keep named copies and bring them back.
+
+## Two Supernotes that sync
+
+If you have two Supernotes (a Manta and a Nomad, say) that sync through Supernote Cloud or a Private Cloud, the MyStyle folder is shared between them. SuperHubOne keeps **each Supernote's settings in its own file**, named after the tablet (for example `config.Nomad-6493.json`), so the two never overwrite each other: each can have its own look and its own buttons. Settings shows which Supernote you are on, next to the layout.
+
+To give your second Supernote the same set-up as the first: on the first, open **Saved copies of your settings** and save a copy; on the second, open the same page and tap **Use this** on that copy. Saved copies are shared between your Supernotes on purpose.
+
+Version 1.0.0 kept one shared settings file, which two syncing Supernotes could both write, leaving files with `CONFLICT` in their names in `MyStyle/Plugins/SuperHubOne`. From 1.0.1 each Supernote starts from that shared file once and then uses its own; the old file and any CONFLICT copies can be deleted.
 
 ## Permissions
 
@@ -101,4 +109,5 @@ Needs Node 22, JDK 21 and the Android SDK (platform 35, build-tools 35.0.0, NDK 
 MIT. See [LICENSE](LICENSE). SuperHubOne keeps AgP42's SuperDashboard copyright notice alongside its own.
 
 - Minimal's icons are from [Lucide](https://lucide.dev) (ISC licence, in `assets/looks/minimal/LUCIDE-LICENSE`).
-- The fonts in the Orbit, Interface, Lattice and Ready looks (Chakra Petch, IBM Plex Mono, Oxanium, Rajdhani, Press Start 2P) are under the SIL Open Font License 1.1; their licences are in `assets/fonts/`.
+- The fonts in the Orbit, Interface and Lattice looks (Chakra Petch, IBM Plex Mono, Oxanium, Rajdhani) are under the SIL Open Font License 1.1; their licences are in `assets/fonts/`.
+- The Ready look uses **Pet Me 64** by **Kreative Software** ([kreativekorp.com](https://www.kreativekorp.com/software/fonts/c64/)), the Commodore 64's own character set. It is included whole and unmodified under the Kreative Software Relay Fonts Free Use License 1.2f, reproduced verbatim in `assets/fonts/petme/FreeLicense.txt` and inside the plugin.
