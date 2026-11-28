@@ -1,0 +1,18 @@
+# Changelog
+
+## 1.0.1 (28 November 2026)
+
+- **Two Supernotes that sync no longer clash.** Each Supernote now keeps its own settings file (`config.<Manta|Nomad>-xxxx.json` in `MyStyle/Plugins/SuperHubOne`), so a Manta and a Nomad syncing through Supernote Cloud or a Private Cloud can each have their own look and buttons, with no more `CONFLICT` copies. On first open, each Supernote starts from the shared 1.0.0 settings, so nothing is lost. Settings shows which Supernote you are on; use **Saved copies of your settings** to copy a set-up from one Supernote to the other. The old `config.json` and any `CONFLICT` files can be deleted.
+- **Ready speaks real C64.** The Ready look now uses Pet Me 64 by Kreative Software, a pixel-for-pixel copy of the Commodore 64's own character set (included unmodified, with its licence).
+- **Ready's new layout.** The battery appears once, as the listing's last line ("92% BATTERY FREE."), which now stays even when recent pages are switched off. On the Nomad, the clock is a little smaller and this month's calendar sits beside it, as on the Manta. The calendar's first line is level with READY.
+- **Newest file in a folder.** A new button type: it opens whichever note, PDF, EPUB or other document in a folder arrived or changed most recently, whatever it is called. Handy when another app drops a new file in a folder every day.
+- Fixed: in Ready, tapping a name in the recent-pages listing (and a date on the calendar) now opens it.
+- Ready no longer has a grey frame around the screen.
+- The look gallery's previews are sized to fit two to a row on both the Manta and the Nomad.
+
+## 1.0.0 (28 November 2026)
+
+- First release: SuperHub, SuperHub-v2 and SuperHub-v3 in one plugin, with seven looks (Pencil sketch, Minimal, Gamer, Orbit, Interface, Lattice and Ready), each new look with its own 48 icons.
+- Lays itself out for the Manta or the Nomad, read from the screen size; this month's calendar beside the clock on the Manta.
+- Set-up in three steps: confirm the Supernote, choose a look from a gallery of large previews, then that look's own settings.
+- Starts from an existing SuperHub, SuperHub-v2 or SuperHub-v3's settings on first open.
