@@ -711,7 +711,6 @@ export function HubSettings(): React.JSX.Element {
   const gamer = info.renderer === 'console';
   const classic = info.renderer === 'classic';
   const dock = home.dock.slice(0, info.slots);
-  const hidden = home.dock.map((d, k) => ({d, k})).filter(({d, k}) => k >= info.slots && d.kind !== 'none');
   const cur = dock[Math.min(sel, dock.length - 1)];
   const setItem = (k: number, d: DockItem) => update(c => void (c.home.dock[k] = d));
   const base = cur ? {label: cur.label, glyph: cur.glyph, icon: cur.icon} : {label: '', glyph: '+'};
@@ -818,30 +817,6 @@ export function HubSettings(): React.JSX.Element {
             ))}
           </View>
         </Card>
-
-        {hidden.length > 0 && (
-          <View style={[st.card, {borderColor: INK}]}>
-            <Text style={st.h}>{hidden.length === 1 ? 'A button this look doesn’t show' : 'Buttons this look doesn’t show'}</Text>
-            <Text style={st.p}>
-              {info.name} has {info.slots} buttons, so {hidden.map(({d, k}) => `“${d.label || `Button ${k + 1}`}”`).join(' and ')} {hidden.length === 1 ? 'isn’t' : 'aren’t'} on its home screen. They come back when you switch to another look.
-              {dock.some(d => d.kind === 'none') ? ' Or move one into an empty button now:' : ' Empty a button to make room.'}
-            </Text>
-            {dock.some(d => d.kind === 'none') && (
-              <View style={st.row}>
-                <Btn
-                  label="Move it to an empty button"
-                  onPress={() =>
-                    update(c => {
-                      const k = c.home.dock.slice(0, info.slots).findIndex(d => d.kind === 'none');
-                      const from = hidden[0].k;
-                      if (k >= 0) [c.home.dock[k], c.home.dock[from]] = [c.home.dock[from], c.home.dock[k]];
-                    })
-                  }
-                />
-              </View>
-            )}
-          </View>
-        )}
 
         {cur && (
           <ButtonEditor
