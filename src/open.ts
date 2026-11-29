@@ -52,6 +52,17 @@ function toZeroBasedPage(page: number): number {
 async function openViaSdk(path: string, sdkPage: number): Promise<boolean> {
   const fn = (PluginFileAPI as any)?.openFile;
   if (typeof fn !== 'function') return false;
+  // The file already open underneath keeps its own page when opened again: jump to the page instead.
+  try {
+    const cur: any = await PluginCommAPI.getCurrentFilePath();
+    const curPath = typeof cur === 'string' ? cur : cur?.success ? cur.result : null;
+    if (curPath && curPath === path) {
+      if (sdkPage >= 0) await PluginCommAPI.jumpToPage(sdkPage);
+      return true;
+    }
+  } catch {
+    /* fall through to opening it */
+  }
   try {
     const res: any = await PluginFileAPI.openFile(path, sdkPage);
     if (res === true) return true;

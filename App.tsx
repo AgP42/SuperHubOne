@@ -22,7 +22,7 @@ import {lookInfo, nomadLayout} from './src/looks';
 import {registerLookFonts} from './src/fonts/register';
 import {HeaderIcon} from './src/headericon';
 import {SearchScreen} from './src/supersearch/SearchScreen';
-import {baseName as ssBase, jumpIfOpen} from './src/supersearch/engine';
+import {stem as ssStem} from './src/supersearch/engine';
 import {openFile, openFolder} from './src/open';
 import {leavePlugin} from './src/bubble';
 import {allTitles} from './src/notetoc';
@@ -236,9 +236,10 @@ function DashboardScreen(): React.JSX.Element {
       <SearchScreen
         onClose={leavePlugin}
         onBack={() => setPage(null)}
-        openFile={async (path, p) => (await jumpIfOpen(path, p)) ? void leavePlugin() : void openFile(path, p)}
+        openFile={(path, p) => void openFile(path, p)}
+        openDocument={path => void Promise.resolve(DashboardNative.openDocument(path, 0)).catch(() => {}).finally(leavePlugin)}
         openFolder={path => void openFolder(path)}
-        headings={async () => (await allTitles()).map(t => ({path: t.file, name: ssBase(t.file).replace(/\.note$/i, ''), p: t.page, t: t.title}))}
+        headings={async () => (await allTitles()).map(t => ({path: t.file, name: ssStem(t.file), p: t.page, t: t.title}))}
         version={SUPERHUBONE_VERSION}
         credit="part of SuperHubOne"
       />

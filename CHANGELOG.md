@@ -3,6 +3,7 @@
 ## 1.2.0 (not released yet)
 
 - **SuperSearch page.** A new page any button can open: one box for words, a file name or a day. Folders come first, then files by name (pictures included), then pages with the words inside them: handwriting in real-time recognition notebooks, typed text boxes, keywords, headings and your handwriting on PDFs and books. Type a day (nov 21, 21/11, yesterday, monday) or tap one on the calendar to see files named for it, every page written or added that day and why, and pages that mention it; words and a day together (banana nov 21) find pages from that day with those words. A When menu (all time, last week, last month, dates you choose) and a Close matches box. The same search as the SuperSearch plugin.
+- **The right page, always.** Opening a page in the notebook or document you are already in (from SuperSearch, Keywords, Starred pages, recent pages or a clip's link) now goes to that page instead of staying where you were.
 - **Gamer keeps its own buttons.** Gamer's nine console buttons are now separate from the other looks' ten, so setting up Gamer no longer changes the buttons of Minimal, Pencil sketch and the rest, and the other way round. Gamer starts from the buttons it showed before.
 
 ## 1.0.1 (28 November 2026)
