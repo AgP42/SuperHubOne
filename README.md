@@ -20,7 +20,7 @@ SuperHubOne brings together [SuperHub](https://github.com/weedwhitesandwine/Supe
 | **Lattice** | An outlined honeycomb: black lines on white, no filled blocks. |
 | **Ready** | An 8-bit home computer at the READY prompt, with pixel icons. Your recent pages are a disk listing. |
 
-Every look except Gamer has its own set of 48 icons, drawn in its own style. When you change look, your buttons keep their pictures in the new style.
+Every look except Gamer has its own set of 48 icons, drawn in its own style, plus pictures for the apps people add to Supernotes (Joplin, Obsidian, Syncthing, Kindle, KOReader, EinkBro, SuperPen, InkFlow, InkHub). When you change look, your buttons keep their pictures in the new style.
 
 | | |
 |---|---|
@@ -108,6 +108,6 @@ Needs Node 22, JDK 21 and the Android SDK (platform 35, build-tools 35.0.0, NDK 
 
 MIT. See [LICENSE](LICENSE). SuperHubOne keeps AgP42's SuperDashboard copyright notice alongside its own.
 
-- Minimal's icons are from [Lucide](https://lucide.dev) (ISC licence, in `assets/looks/minimal/LUCIDE-LICENSE`).
+- Minimal's icons are from [Lucide](https://lucide.dev) (ISC licence, in `assets/looks/minimal/LUCIDE-LICENSE`), except the app pictures, which are drawn for SuperHubOne in the same style.
 - The fonts in the Orbit, Interface and Lattice looks (Chakra Petch, IBM Plex Mono, Oxanium, Rajdhani) are under the SIL Open Font License 1.1; their licences are in `assets/fonts/`.
 - The Ready look uses **Pet Me 64** by **Kreative Software** ([kreativekorp.com](https://www.kreativekorp.com/software/fonts/c64/)), the Commodore 64's own character set. It is included whole and unmodified under the Kreative Software Relay Fonts Free Use License 1.2f, reproduced verbatim in `assets/fonts/petme/FreeLicense.txt` and inside the plugin.
