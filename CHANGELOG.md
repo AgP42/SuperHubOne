@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0 (not released yet)
+
+- **SuperSearch page.** A new page any button can open: one box for words, a file name or a day. Folders come first, then files by name (pictures included), then pages with the words inside them: handwriting in real-time recognition notebooks, typed text boxes, keywords, headings and your handwriting on PDFs and books. Type a day (nov 21, 21/11, yesterday, monday) or tap one on the calendar to see files named for it, every page written or added that day and why, and pages that mention it; words and a day together (banana nov 21) find pages from that day with those words. A When menu (all time, last week, last month, dates you choose) and a Close matches box. The same search as the SuperSearch plugin.
+- **Gamer keeps its own buttons.** Gamer's nine console buttons are now separate from the other looks' ten, so setting up Gamer no longer changes the buttons of Minimal, Pencil sketch and the rest, and the other way round. Gamer starts from the buttons it showed before.
+
 ## 1.0.1 (28 November 2026)
 
 - **Two Supernotes that sync no longer clash.** Each Supernote now keeps its own settings file (`config.<Manta|Nomad>-xxxx.json` in `MyStyle/Plugins/SuperHubOne`), so a Manta and a Nomad syncing through Supernote Cloud or a Private Cloud can each have their own look and buttons, with no more `CONFLICT` copies. On first open, each Supernote starts from the shared 1.0.0 settings, so nothing is lost. Settings shows which Supernote you are on; use **Saved copies of your settings** to copy a set-up from one Supernote to the other. The old `config.json` and any `CONFLICT` files can be deleted.

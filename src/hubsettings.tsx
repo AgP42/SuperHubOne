@@ -10,7 +10,8 @@ import {Image, NativeModules, ScrollView, Text, TextInput, TouchableOpacity, use
 import {
   DashboardConfig,
   DockItem,
-  DEFAULT_HOME,
+  defaultDock,
+  dockOf,
   deleteProfile,
   deviceTag,
   listProfiles,
@@ -111,6 +112,7 @@ const PAGES: {v: string; label: string; note: string}[] = [
   {v: 'stars', label: 'Starred pages', note: 'every page you drew a five-point star on'},
   {v: 'keywords', label: 'Keywords', note: 'the keywords in your notes'},
   {v: 'search', label: 'Search', note: 'search names, keywords and headings'},
+  {v: 'supersearch', label: 'SuperSearch', note: 'also your handwriting, text boxes and writing on PDFs, and what you wrote on any day'},
   {v: 'clips', label: 'Note Clips', note: 'snippets you lassoed and clipped'},
   {v: 'todo', label: 'To-do', note: 'tasks you captured from notes'},
   {v: 'recent', label: 'Bookshelf', note: 'three shelves you choose: recent notes, recent reading, favourites, starred pages'},
@@ -713,9 +715,9 @@ export function HubSettings(): React.JSX.Element {
   const info = lookInfo(look);
   const gamer = info.renderer === 'console';
   const classic = info.renderer === 'classic';
-  const dock = home.dock.slice(0, info.slots);
+  const dock = dockOf(home, look).slice(0, info.slots);
   const cur = dock[Math.min(sel, dock.length - 1)];
-  const setItem = (k: number, d: DockItem) => update(c => void (c.home.dock[k] = d));
+  const setItem = (k: number, d: DockItem) => update(c => void (dockOf(c.home, look)[k] = d));
   const base = cur ? {label: cur.label, glyph: cur.glyph, icon: cur.icon} : {label: '', glyph: '+'};
 
   const zoneIndex = (type: string) => cfg.zones.findIndex(z => z.type === type);
@@ -805,7 +807,11 @@ export function HubSettings(): React.JSX.Element {
 
         <Text style={{fontSize: 16, fontWeight: '700', letterSpacing: 3, color: GREY, marginTop: 6, marginBottom: 14}}>{info.name.toUpperCase()}</Text>
 
-        <Card title={gamer ? 'Console buttons' : 'Home buttons'} note={gamer ? 'Tap a button to change its name and what it opens. Changes are saved as you go.' : 'Tap a button to change its name, picture, place and what it opens. Changes are saved as you go.'}>
+        <Card title={gamer ? 'Console buttons' : 'Home buttons'} note={
+            gamer
+              ? 'Tap a button to change its name and what it opens. Changes are saved as you go. Gamer keeps its own buttons: changing them here leaves the other looks’ buttons alone.'
+              : 'Tap a button to change its name, picture, place and what it opens. Changes are saved as you go. Every look except Gamer shares these buttons.'
+          }>
           <View style={{flexDirection: 'row', flexWrap: 'wrap'}}>
             {dock.map((d, k) => (
               <TouchableOpacity
@@ -832,7 +838,7 @@ export function HubSettings(): React.JSX.Element {
             setItem={d => setItem(sel, d)}
             swap={k =>
               update(c => {
-                const x = c.home.dock;
+                const x = dockOf(c.home, look);
                 [x[sel], x[k]] = [x[k], x[sel]];
                 setSel(k);
               })
@@ -971,7 +977,15 @@ export function HubSettings(): React.JSX.Element {
               note="Keep a named copy of everything above and bring it back after a reset or on another Supernote. Each Supernote keeps its own settings, even when your Supernotes sync, so changing the look on one never changes the other. To give a second Supernote the same set-up, save a copy here and load it there.">
               <View style={st.row}>
                 <Btn label="Open saved copies" onPress={() => setPicker({kind: 'backups'})} />
-                <Btn label="Empty all buttons" onPress={() => update(c => void (c.home.dock = JSON.parse(JSON.stringify(DEFAULT_HOME.dock))))} />
+                <Btn
+                  label={gamer ? 'Empty all console buttons' : 'Empty all home buttons'}
+                  onPress={() =>
+                    update(c => {
+                      if (gamer) c.home.gamerDock = defaultDock('gamer');
+                      else c.home.dock = defaultDock(look);
+                    })
+                  }
+                />
               </View>
             </Card>
 

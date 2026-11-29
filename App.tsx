@@ -7,7 +7,7 @@ import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {DeviceEventEmitter, NativeModules, ScrollView, Text, View} from 'react-native';
 
 import {getRoute, setRoute, Route} from './src/route';
-import {DashboardConfig, loadConfig, saveConfig, blockHeightPx, newZone} from './src/config';
+import {DashboardConfig, dockOf, loadConfig, saveConfig, blockHeightPx, newZone} from './src/config';
 import {tscale, ZoneView} from './src/zones';
 import {setCornerRadius, ui} from './src/ui';
 import {HubSettings} from './src/hubsettings';
@@ -21,8 +21,14 @@ import {DrawnHome, DrawnLook} from './src/looks/drawn';
 import {lookInfo, nomadLayout} from './src/looks';
 import {registerLookFonts} from './src/fonts/register';
 import {HeaderIcon} from './src/headericon';
+import {SearchScreen} from './src/supersearch/SearchScreen';
+import {baseName as ssBase} from './src/supersearch/engine';
+import {openFile, openFolder} from './src/open';
+import {leavePlugin} from './src/bubble';
+import {allTitles} from './src/notetoc';
 
 const SCALE: Record<string, number> = {S: 1, M: 1.18, L: 1.4, XL: 1.7};
+const SUPERHUBONE_VERSION = '1.2.0';
 
 const {DashboardNative} = NativeModules;
 
@@ -69,7 +75,7 @@ function DashboardScreen(): React.JSX.Element {
   // Home layout: a dock button can open one block on its own (null = the home page).
   const [focus, setFocus] = useState<number | null>(null);
   // ...or one of the two full-screen pages: starred pages / Supernote favourites.
-  const [page, setPage] = useState<'stars' | 'favourites' | 'recent' | null>(null);
+  const [page, setPage] = useState<'stars' | 'favourites' | 'recent' | 'supersearch' | null>(null);
   // ...or the New note screen for a New note button.
   const [newNote, setNewNote] = useState<Extract<DockItem, {kind: 'create'}> | null>(null);
   // Reload config + bump `nonce` on mount and every dashboard (re)entry, so
@@ -206,7 +212,7 @@ function DashboardScreen(): React.JSX.Element {
     if (!cfg) return;
     if (block === 'settings') return CONTROLS.gear();
     if (block === 'close') return CONTROLS.fold();
-    if (block === 'stars' || block === 'favourites' || block === 'recent') return setPage(block);
+    if (block === 'stars' || block === 'favourites' || block === 'recent' || block === 'supersearch') return setPage(block);
     const i = cfg.zones.findIndex(z => blockMatches(block, z));
     if (i >= 0) return setFocus(i);
     // No block of that kind yet (e.g. Search, Note Clips, To-do): add a default one, kept hidden on the home screen.
@@ -218,13 +224,25 @@ function DashboardScreen(): React.JSX.Element {
     setFocus(next.zones.length - 1);
   }, [cfg]);
   // Tapping a date on a calendar opens that day's notebook, when a button points at dated notebooks.
-  const dayRoot = (home?.dock.find(d => d.kind === 'today') as any)?.root as string | undefined;
+  const dayRoot = ((home ? dockOf(home) : []).find(d => d.kind === 'today') as any)?.root as string | undefined;
   const onDay = useCallback((d: Date) => void (dayRoot && openToday(dayRoot, d)), [dayRoot]);
   const focused = cfg && focus !== null ? cfg.zones[focus] : undefined;
   const starFolders = (cfg?.zones.find(z => z.type === 'stars') as any)?.folders ?? [];
   const favPaths: string[] = (cfg?.zones.find(z => z.type === 'favourites') as any)?.paths ?? [];
 
   if (newNote) return <NewNoteScreen d={newNote} onClose={() => setNewNote(null)} />;
+  if (page === 'supersearch')
+    return (
+      <SearchScreen
+        onClose={leavePlugin}
+        onBack={() => setPage(null)}
+        openFile={(path, p) => void openFile(path, p)}
+        openFolder={path => void openFolder(path)}
+        headings={async () => (await allTitles()).map(t => ({path: t.file, name: ssBase(t.file).replace(/\.note$/i, ''), p: t.page, t: t.title}))}
+        version={SUPERHUBONE_VERSION}
+        credit="part of SuperHubOne"
+      />
+    );
 
   const look = home?.look ?? 'minimal';
   const info = lookInfo(look);
@@ -234,7 +252,7 @@ function DashboardScreen(): React.JSX.Element {
 
   // Gamer and the four drawn looks fill the page themselves (their own cog and close buttons).
   if (cfg && home && !page && !focused && info.renderer === 'console')
-    return <ConsoleHome items={home.dock.slice(0, info.slots)} labels={home.labels !== false} hour24={home.hour24} nonce={nonce} onBlock={openBlock} onNewNote={setNewNote} />;
+    return <ConsoleHome items={home.gamerDock.slice(0, info.slots)} labels={home.labels !== false} hour24={home.hour24} nonce={nonce} onBlock={openBlock} onNewNote={setNewNote} />;
   if (cfg && home && !page && !focused && info.renderer === 'drawn')
     return (
       <DrawnHome look={look as DrawnLook} nomad={nomad} items={home.dock} hour24={home.hour24} recent={home.recent > 0} nonce={nonce} onBlock={openBlock} onNewNote={setNewNote} onDay={dayTap} />

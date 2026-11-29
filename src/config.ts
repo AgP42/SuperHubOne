@@ -247,7 +247,7 @@ export type DockItem = (
    *  recognition notebook. doc = a typed document (.doc) in the Supernote's document editor instead. ask (default
    *  true) = show the New note screen to choose name, folder, style and recognition each time. */
   | {kind: 'create'; label: string; glyph: string; folder: string; template?: string; recognition?: boolean; doc?: boolean; landscape?: boolean; ask?: boolean}
-  | {kind: 'block'; label: string; glyph: string; block: 'stars' | 'keywords' | 'favourites' | 'clips' | 'todo' | 'search' | 'recent' | 'settings' | 'close'}
+  | {kind: 'block'; label: string; glyph: string; block: 'stars' | 'keywords' | 'favourites' | 'clips' | 'todo' | 'search' | 'supersearch' | 'recent' | 'settings' | 'close'}
 ) & {
   /** The picture: a built-in icon name (assets/looks/<look>/icons, without .png) or the full path of the
    *  user's own PNG/JPG in MyStyle/SuperHubOne/Icons. */
@@ -260,7 +260,10 @@ export interface HomeConfig {
   /** 2 = the icon grid (two rows of five); older configs get the new default buttons. */
   v?: number;
   on: boolean;
+  /** The home buttons of every look except Gamer: changing look keeps them. */
   dock: DockItem[];
+  /** Gamer's own nine console buttons, kept apart from the other looks' buttons. */
+  gamerDock: DockItem[];
   /** How many recent page previews to show (0 hides the strip). */
   recent: number;
   hour24: boolean;
@@ -291,6 +294,23 @@ export const DOCK_GLYPHS = ['✎', '▤', '▦', '☑', '★', '☆', '♡', '#'
 
 export const HOME_VERSION = 2;
 export const MAX_DOCK = 10;
+/** Gamer's console has nine buttons. */
+export const GAMER_SLOTS = 9;
+const DEFAULT_DOCK: DockItem[] = [
+  {kind: 'create', label: 'New note', glyph: '+', icon: 'newnote', folder: '/storage/emulated/0/Note'},
+  {kind: 'app', label: 'Calendar', glyph: '+', icon: 'calendar', component: 'com.ratta.supernote.calendar/com.ratta.supernote.calendar.MainActivity'},
+  {kind: 'app', label: 'To-do', glyph: '+', icon: 'todo', component: 'com.ratta.supernote.task/com.ratta.supernote.task.TaskActivity'},
+  {kind: 'app', label: 'Digest', glyph: '+', icon: 'digest', component: 'com.ratta.supernote.knowledge/com.ratta.supernote.knowledge.activity.KnowledgeActivity'},
+  ...Array.from({length: 6}, () => ({kind: 'none' as const, label: '', glyph: '+'})),
+];
+/** The buttons of a look: Gamer has its own set, every other look shares one. */
+export function dockOf(home: HomeConfig, look: LookId = home.look): DockItem[] {
+  return look === 'gamer' ? home.gamerDock : home.dock;
+}
+/** A fresh copy of a look's starting buttons (for "Empty all buttons"). */
+export function defaultDock(look: LookId): DockItem[] {
+  return JSON.parse(JSON.stringify(look === 'gamer' ? DEFAULT_DOCK.slice(0, GAMER_SLOTS) : DEFAULT_DOCK));
+}
 export const DEFAULT_HOME: HomeConfig = {
   v: HOME_VERSION,
   on: true,
@@ -303,13 +323,8 @@ export const DEFAULT_HOME: HomeConfig = {
   labels: true,
   shelves: DEFAULT_SHELVES,
   // A few things every Supernote has, then empty slots the user fills in Settings.
-  dock: [
-    {kind: 'create', label: 'New note', glyph: '+', icon: 'newnote', folder: '/storage/emulated/0/Note'},
-    {kind: 'app', label: 'Calendar', glyph: '+', icon: 'calendar', component: 'com.ratta.supernote.calendar/com.ratta.supernote.calendar.MainActivity'},
-    {kind: 'app', label: 'To-do', glyph: '+', icon: 'todo', component: 'com.ratta.supernote.task/com.ratta.supernote.task.TaskActivity'},
-    {kind: 'app', label: 'Digest', glyph: '+', icon: 'digest', component: 'com.ratta.supernote.knowledge/com.ratta.supernote.knowledge.activity.KnowledgeActivity'},
-    ...Array.from({length: 6}, () => ({kind: 'none' as const, label: '', glyph: '+'})),
-  ],
+  dock: DEFAULT_DOCK,
+  gamerDock: DEFAULT_DOCK.slice(0, GAMER_SLOTS),
 };
 
 /** The blocks shown under the Home layout's dock and recent strip. */
@@ -596,15 +611,22 @@ function normalizeHome(h: any): HomeConfig {
   const str = (v: any) => (typeof v === 'string' ? v : '');
   // Configs from before the icon grid get the new buttons; their other home settings are kept.
   const src = h.v === HOME_VERSION && Array.isArray(h.dock) ? h.dock : DEFAULT_HOME.dock;
-  const dock: DockItem[] = src
-    .filter((d: any) => d && ['none', 'folder', 'note', 'app', 'block', 'today', 'newest', 'create'].includes(d.kind))
-    .map((d: any) => ({...d, label: str(d.label), glyph: ({'♥': '♡', '✂': '◇', '✉': '☰'} as any)[str(d.glyph)] ?? (str(d.glyph) || '●')}))
-    .slice(0, MAX_DOCK);
-  while (dock.length < MAX_DOCK) dock.push({kind: 'none', label: '', glyph: '+'});
+  const clean = (list: any[], n: number): DockItem[] => {
+    const out: DockItem[] = list
+      .filter((d: any) => d && ['none', 'folder', 'note', 'app', 'block', 'today', 'newest', 'create'].includes(d.kind))
+      .map((d: any) => ({...d, label: str(d.label), glyph: ({'♥': '♡', '✂': '◇', '✉': '☰'} as any)[str(d.glyph)] ?? (str(d.glyph) || '●')}))
+      .slice(0, n);
+    while (out.length < n) out.push({kind: 'none', label: '', glyph: '+'});
+    return out;
+  };
+  const dock = clean(src, MAX_DOCK);
+  // Before 1.2.0 Gamer shared the other looks' buttons: it starts from a copy of what it showed then.
+  const gamerDock = clean(Array.isArray(h.gamerDock) ? h.gamerDock : JSON.parse(JSON.stringify(src)), GAMER_SLOTS);
   return {
     v: HOME_VERSION,
     on: h.on !== false,
     dock,
+    gamerDock,
     recent: typeof h.recent === 'number' ? Math.max(0, Math.min(8, Math.round(h.recent))) : DEFAULT_HOME.recent,
     hour24: h.hour24 !== false,
     clockBold: h.clockBold === true,
