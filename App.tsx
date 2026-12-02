@@ -256,7 +256,7 @@ function DashboardScreen(): React.JSX.Element {
     return <ConsoleHome items={home.gamerDock.slice(0, info.slots)} labels={home.labels !== false} hour24={home.hour24} nonce={nonce} onBlock={openBlock} onNewNote={setNewNote} />;
   if (cfg && home && !page && !focused && info.renderer === 'drawn')
     return (
-      <DrawnHome look={look as DrawnLook} nomad={nomad} items={home.dock} hour24={home.hour24} recent={home.recent > 0} nonce={nonce} onBlock={openBlock} onNewNote={setNewNote} onDay={dayTap} />
+      <DrawnHome look={look as DrawnLook} nomad={nomad} items={home.dock} hour24={home.hour24} analog={home.analog === true} recent={home.recent > 0} nonce={nonce} onBlock={openBlock} onNewNote={setNewNote} onDay={dayTap} />
     );
 
   return (
@@ -306,9 +306,9 @@ function DashboardScreen(): React.JSX.Element {
           <ScrollView style={{flex: 1}} contentContainerStyle={{flexGrow: 1}}>
             <View style={{flex: 1, justifyContent: 'space-between', paddingHorizontal: 6}}>
               {pencil ? (
-                <PencilClock hour24={home.hour24} nonce={nonce} font={fontFamily} bold={home.clockBold} nomad={nomad} />
+                <PencilClock hour24={home.hour24} analog={home.analog === true} nonce={nonce} font={fontFamily} bold={home.clockBold} nomad={nomad} />
               ) : (
-                <HomeClock hour24={home.hour24} nonce={nonce} font={fontFamily} bold={home.clockBold} onDay={dayTap} nomad={nomad} />
+                <HomeClock hour24={home.hour24} analog={home.analog === true} nonce={nonce} font={fontFamily} bold={home.clockBold} onDay={dayTap} nomad={nomad} />
               )}
               <View style={{flex: 1, justifyContent: 'center', paddingVertical: nomad ? 10 : 20}}>
                 <Dock items={home.dock} onBlock={openBlock} onNewNote={setNewNote} font={fontFamily} look={look} nomad={nomad} />

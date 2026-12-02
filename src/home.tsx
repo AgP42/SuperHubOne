@@ -7,6 +7,7 @@ import React, {useEffect, useState} from 'react';
 import {DeviceEventEmitter, Image, NativeModules, ScrollView, Text, TouchableOpacity, View} from 'react-native';
 import {PluginFileAPI} from 'sn-plugin-lib';
 
+import {AnalogClock} from './analog';
 import {DockItem, HomeConfig} from './config';
 import {readRecent} from './recent';
 import {createDoc, createNote, openFile, openFolder, launchApp} from './open';
@@ -113,7 +114,7 @@ function metaLine(now: Date, bat: {level: number | null; charging: boolean} | nu
 
 /** Minimal's clock: time, date, week and battery beside this month's calendar. On the Nomad
  *  everything is a little smaller so the calendar still fits. */
-export function HomeClock({hour24, nonce, font, bold, onDay, nomad}: {hour24: boolean; nonce: number; font?: string; bold?: boolean; onDay?: (d: Date) => void; nomad?: boolean}) {
+export function HomeClock({hour24, analog, nonce, font, bold, onDay, nomad}: {hour24: boolean; analog?: boolean; nonce: number; font?: string; bold?: boolean; onDay?: (d: Date) => void; nomad?: boolean}) {
   const {now, bat} = useNow(nonce);
   const ff = font ? {fontFamily: font} : null;
   const {time, ampm} = timeParts(now, hour24);
@@ -121,10 +122,16 @@ export function HomeClock({hour24, nonce, font, bold, onDay, nomad}: {hour24: bo
   return (
     <View style={{marginHorizontal: z.m, marginTop: 14, borderWidth: 1.5, borderColor: HAIR, borderRadius: 28, paddingVertical: z.pv, paddingHorizontal: z.ph, flexDirection: 'row', alignItems: 'center'}}>
       <View style={{flex: 1}}>
-        <Text style={[{fontSize: z.t, fontWeight: bold ? '600' : '200', color: INK, letterSpacing: bold ? -2 : -5, lineHeight: z.lh}, ff]} numberOfLines={1}>
-          {time}
-          {ampm ? <Text style={{fontSize: z.t / 4}}> {ampm}</Text> : null}
-        </Text>
+        {analog ? (
+          <View style={{marginTop: 4, marginBottom: 10}}>
+            <AnalogClock look="minimal" D={nomad ? 112 : 136} now={now} />
+          </View>
+        ) : (
+          <Text style={[{fontSize: z.t, fontWeight: bold ? '600' : '200', color: INK, letterSpacing: bold ? -2 : -5, lineHeight: z.lh}, ff]} numberOfLines={1}>
+            {time}
+            {ampm ? <Text style={{fontSize: z.t / 4}}> {ampm}</Text> : null}
+          </Text>
+        )}
         <Text style={[{fontSize: z.d, fontWeight: '300', color: INK, marginTop: 2}, ff]} numberOfLines={1}>
           {DAYS[now.getDay()]}, {now.getDate()} {MONTHS[now.getMonth()]}
         </Text>
@@ -138,7 +145,7 @@ export function HomeClock({hour24, nonce, font, bold, onDay, nomad}: {hour24: bo
 
 /** Pencil sketch's clock: time, date, week and battery inside a hand-drawn frame. Smaller text on the
  *  Nomad, where the frame is smaller, so the week and battery line stays inside it. */
-export function PencilClock({hour24, nonce, font, bold, nomad}: {hour24: boolean; nonce: number; font?: string; bold?: boolean; nomad?: boolean}) {
+export function PencilClock({hour24, analog, nonce, font, bold, nomad}: {hour24: boolean; analog?: boolean; nonce: number; font?: string; bold?: boolean; nomad?: boolean}) {
   const {now, bat} = useNow(nonce);
   const ff = font ? {fontFamily: font} : null;
   const {time, ampm} = timeParts(now, hour24);
@@ -146,10 +153,16 @@ export function PencilClock({hour24, nonce, font, bold, nomad}: {hour24: boolean
   return (
     <View style={{alignSelf: 'center', width: '92%', aspectRatio: 1720 / 600, alignItems: 'center', justifyContent: 'center', marginTop: 4}}>
       <Image source={FRAME} style={{position: 'absolute', top: 0, left: 0, width: '100%', height: '100%'}} resizeMode="stretch" fadeDuration={0} />
-      <Text style={[{fontSize: z.t, fontWeight: bold ? '700' : '200', color: INK, letterSpacing: bold ? -1 : -2, lineHeight: z.lh}, ff]}>
-        {time}
-        {ampm ? <Text style={{fontSize: z.t / 3}}> {ampm}</Text> : null}
-      </Text>
+      {analog ? (
+        <View style={{marginBottom: 6}}>
+          <AnalogClock look="pencil" D={nomad ? 100 : 128} now={now} />
+        </View>
+      ) : (
+        <Text style={[{fontSize: z.t, fontWeight: bold ? '700' : '200', color: INK, letterSpacing: bold ? -1 : -2, lineHeight: z.lh}, ff]}>
+          {time}
+          {ampm ? <Text style={{fontSize: z.t / 3}}> {ampm}</Text> : null}
+        </Text>
+      )}
       <Text style={[{fontSize: z.d, fontWeight: '600', color: INK, marginTop: 2}, ff]}>
         {DAYS[now.getDay()]} {now.getDate()} {MONTHS[now.getMonth()]}
       </Text>

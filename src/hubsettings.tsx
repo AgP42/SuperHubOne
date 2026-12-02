@@ -848,9 +848,14 @@ export function HubSettings(): React.JSX.Element {
           />
         )}
 
-        <Card title="Clock" note={classic ? undefined : 'Digits in this look’s own typeface.'}>
-          <Choice options={[{v: '24', label: '24-hour'}, {v: '12', label: '12-hour'}]} value={home.hour24 ? '24' : '12'} onChange={v => update(c => void (c.home.hour24 = v === '24'))} />
-          {info.clockWeight && (
+        <Card title="Clock" note={gamer ? 'Gamer’s console screen always shows digits.' : home.analog ? 'Hands in this look’s own style. They move once a minute.' : classic ? undefined : 'Digits in this look’s own typeface.'}>
+          {!gamer && (
+            <Choice options={[{v: 'digital', label: 'Digital'}, {v: 'analog', label: 'Analog'}]} value={home.analog ? 'analog' : 'digital'} onChange={v => update(c => void (c.home.analog = v === 'analog'))} />
+          )}
+          {(gamer || !home.analog) && (
+            <Choice options={[{v: '24', label: '24-hour'}, {v: '12', label: '12-hour'}]} value={home.hour24 ? '24' : '12'} onChange={v => update(c => void (c.home.hour24 = v === '24'))} />
+          )}
+          {info.clockWeight && !home.analog && (
             <Choice options={[{v: 'bold', label: 'Bold digits'}, {v: 'thin', label: 'Thin digits'}]} value={home.clockBold ? 'bold' : 'thin'} onChange={v => update(c => void (c.home.clockBold = v === 'bold'))} />
           )}
           {info.calendar[nomad ? 'nomad' : 'manta'] && (

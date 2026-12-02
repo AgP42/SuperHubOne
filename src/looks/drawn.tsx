@@ -13,6 +13,7 @@
 import React, {useMemo, useState} from 'react';
 import {Image, Text, TouchableOpacity, View} from 'react-native';
 
+import {AnalogClock} from '../analog';
 import type {DockItem, LookId} from '../config';
 import {ago, CONTROLS, DAYS, isoWeek, monthCells, MONTHS, pressDock, ThumbFace, timeParts, useNow, useRecentThumbs} from '../home';
 import {openFile} from '../open';
@@ -58,6 +59,10 @@ function textFor(k: string, now: Date, level: number | null, hour24: boolean): s
     case 'weekday': return DAYS[dow];
     case 'dayMonth': return `${d} ${MONTHS[mo]}`;
     case 'readyDate': return `${up3(DAYS[dow])} ${d} ${up3(MONTHS[mo])} ${y}  WK ${wk}`;
+    case 'dow3U': return up3(DAYS[dow]);
+    case 'dotDate': return `${p2(d)}.${p2(mo + 1)}.${y}`;
+    case 'dowDayMon': return `${DAYS[dow].slice(0, 3)} ${d} ${MONTHS[mo].slice(0, 3)}`;
+    case 'weekWord': return `Week ${wk}`;
     default: return '';
   }
 }
@@ -174,6 +179,49 @@ function BlockTime({g, S, B, time, ampm}: {g: Geo; S: any; B: any; time: string;
   );
 }
 
+// ---------------------------------------------------------------- the analog clock
+// Where each look's analog clock sits (page units, like spec.json), which of its digital texts it
+// replaces, and the date texts that move beside the dial where the digits used to be. Orbit's dial is
+// the ring in its artwork, so it adds hands only. Ready's block digits give way to a pixel dial.
+const IF_TEXT = {font: 'IBMPlexMono-Medium', color: '#18191b'};
+const LAT_TEXT = {font: 'Rajdhani-Medium', color: '#000000'};
+const ANALOG: Record<string, {manta: any; nomad: any}> = {
+  orbit: {
+    manta: {cx: 140, cy: 160, D: 152, ring: 76, hide: ['time']},
+    nomad: {cx: 150, cy: 165, D: 184, ring: 92, hide: ['time']},
+  },
+  interface: {
+    manta: {cx: 98.3, cy: 137.5, D: 96.7, hide: ['time', 'dotDateWkU'], texts: [
+      {k: 'dow3U', x: 166.7, y: 127.5, font: 'Oxanium-SemiBold', size: 33.3, color: '#18191b'},
+      {k: 'dotDate', x: 167.5, y: 153.3, size: 13, ls: 1.25, ...IF_TEXT},
+      {k: 'wkU', x: 167.5, y: 173.3, size: 13, ls: 1.25, ...IF_TEXT},
+    ]},
+    nomad: {cx: 105, cy: 150, D: 116, hide: ['time', 'dotDateU'], texts: [
+      {k: 'dow3U', x: 190, y: 145, font: 'Oxanium-SemiBold', size: 44, color: '#18191b'},
+      {k: 'dotDate', x: 191, y: 182, size: 15, ls: 2, ...IF_TEXT},
+    ]},
+  },
+  lattice: {
+    manta: {cx: 116.7, cy: 141.7, D: 100, hide: ['time', 'dateWk'], texts: [
+      {k: 'dowDayMon', x: 185, y: 139, size: 22.5, ...LAT_TEXT},
+      {k: 'weekWord', x: 185, y: 165, size: 22.5, ...LAT_TEXT},
+    ]},
+    nomad: {cx: 180, cy: 148, D: 140, hide: ['time']},
+  },
+  ready: {
+    manta: {cx: 112.5, cy: 200, D: 122, hide: []},
+    nomad: {cx: 115, cy: 210, D: 136, hide: []},
+  },
+};
+
+function DrawnAnalog({g, look, A, now, bg}: {g: Geo; look: DrawnLook; A: any; now: Date; bg: string}) {
+  return (
+    <View pointerEvents="none" style={at(g, A.cx - A.D / 2, A.cy - A.D / 2, A.D, A.D)}>
+      <AnalogClock look={look as any} D={A.D * g.s} now={now} bg={bg} ring={A.ring ? A.ring * g.s : undefined} />
+    </View>
+  );
+}
+
 // ---------------------------------------------------------------- the ten buttons
 function Buttons({g, look, S, nomad, items, onBlock, onNewNote}: {
   g: Geo; look: DrawnLook; S: any; nomad: boolean; items: DockItem[];
@@ -273,11 +321,12 @@ function RecentPages({g, S, nomad, thumbs, level, show = true}: {g: Geo; S: any;
 }
 
 // ---------------------------------------------------------------- the page
-export function DrawnHome({look, nomad, items, hour24, recent, nonce, onBlock, onNewNote, onDay}: {
+export function DrawnHome({look, nomad, items, hour24, analog, recent, nonce, onBlock, onNewNote, onDay}: {
   look: DrawnLook;
   nomad: boolean;
   items: DockItem[];
   hour24: boolean;
+  analog?: boolean;
   recent: boolean;
   nonce: number;
   onBlock: (b: string) => void;
@@ -293,6 +342,8 @@ export function DrawnHome({look, nomad, items, hour24, recent, nonce, onBlock, o
   const g = useMemo(() => ({ox: (box.w - 600 * s) / 2, oy: (box.h - 800 * s) / 2, s}), [box.w, box.h, s]);
   const {time, ampm} = timeParts(now, hour24);
   const day = now.toDateString();
+  const A = analog ? ANALOG[look]?.[nomad ? 'nomad' : 'manta'] : undefined;
+  const texts = A ? [...D.texts.filter((t: any) => !A.hide.includes(t.k)), ...(A.texts ?? [])] : D.texts;
 
   // these change at most once a day, or when the buttons or recent pages do: not on the minute tick
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -314,11 +365,12 @@ export function DrawnHome({look, nomad, items, hour24, recent, nonce, onBlock, o
       {s > 0 && (
         <>
           <Image source={BG[look][nomad ? 'nomad' : 'manta']} style={at(g, 0, 0, 600, 800)} resizeMode="stretch" fadeDuration={0} />
-          {D.texts.map((t: any) => (
+          {texts.map((t: any) => (
             <T g={g} key={t.k} x={t.x} y={t.y} font={t.font} size={t.size} color={t.color} align={t.align} ls={t.ls} text={textFor(t.k, now, level, hour24)} small={t.k === 'time' && ampm ? ampm.toUpperCase() : undefined} />
           ))}
           {calendar}
-          {D.blockTime && <BlockTime g={g} S={S} B={D.blockTime} time={time} ampm={ampm.toUpperCase()} />}
+          {D.blockTime && !A && <BlockTime g={g} S={S} B={D.blockTime} time={time} ampm={ampm.toUpperCase()} />}
+          {A && <DrawnAnalog g={g} look={look} A={A} now={now} bg={S.bg} />}
           <Battery g={g} S={S} B={D.battery} level={level} />
           {buttons}
           {recentPages}

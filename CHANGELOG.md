@@ -1,5 +1,9 @@
 # Changelog
 
+## Next version (not released yet)
+
+- **Analog clocks.** Settings → Clock now offers Digital or Analog for every look except Gamer. Each look gets its own dial: a hand-drawn one with a hatched rim (Pencil sketch), a thin line dial (Minimal), hands on Orbit's ring, a cut-corner frame (Interface), an outlined hexagon (Lattice) and a pixel dial (Ready). The hands move once a minute, on the minute; there is no second hand, which would make e-ink flicker. In Interface and Lattice the date moves beside the dial.
+
 ## 1.2.0 (2 December 2026)
 
 - **SuperSearch page.** A new page any button can open: one box for words, a file name or a day. Folders come first, then files by name (pictures included), then pages with the words inside them: handwriting in real-time recognition notebooks, typed text boxes, keywords, headings and your handwriting on PDFs and books. Type a day (nov 21, 21/11, yesterday, monday) or tap one on the calendar to see files named for it, every page written or added that day and why, and pages that mention it; words and a day together (banana nov 21) find pages from that day with those words. A When menu (all time, last week, last month, dates you choose) and a Close matches box. The same search as the SuperSearch plugin.

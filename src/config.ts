@@ -267,6 +267,8 @@ export interface HomeConfig {
   /** How many recent page previews to show (0 hides the strip). */
   recent: number;
   hour24: boolean;
+  /** An analog clock instead of digits (every look except Gamer, which always shows digits). */
+  analog?: boolean;
   /** Clock digits in bold instead of the thin face. */
   clockBold?: boolean;
   /** Which look the home screen wears. */
@@ -316,6 +318,7 @@ export const DEFAULT_HOME: HomeConfig = {
   on: true,
   recent: 5,
   hour24: true,
+  analog: false,
   clockBold: true,
   look: 'minimal',
   screen: 'auto',
@@ -629,6 +632,7 @@ function normalizeHome(h: any): HomeConfig {
     gamerDock,
     recent: typeof h.recent === 'number' ? Math.max(0, Math.min(8, Math.round(h.recent))) : DEFAULT_HOME.recent,
     hour24: h.hour24 !== false,
+    analog: h.analog === true,
     clockBold: h.clockBold === true,
     look: (LOOK_IDS as readonly string[]).includes(h.look) ? h.look : 'minimal',
     screen: (SCREEN_CHOICES as readonly string[]).includes(h.screen) ? h.screen : 'auto',
