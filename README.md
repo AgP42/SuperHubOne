@@ -42,13 +42,23 @@ Give each button a name and point it at:
 
 - a folder, or a note or document
 - any app installed on your Supernote
-- a SuperHubOne page: Favourites, Starred pages, Keywords, Search, Note Clips, To-do or the Bookshelf
+- a SuperHubOne page: Favourites, Starred pages, Keywords, Search, **SuperSearch**, Note Clips, To-do or the Bookshelf
 - a **new note** (choose its name, folder, page style, handwriting recognition and orientation) or a **new typed document**
 - **today's notebook** in a folder of dated notebooks (`YYYY/YYYY-MM-DD.note`), for a planner or journal
 - the **newest file in a folder**: whichever note, PDF, EPUB or other document arrived or changed most recently, whatever it is called. Handy when another app drops a new file in a folder every day.
 - closing SuperHubOne (the same as the ⌄ button)
 
 Any button can open anything, and you can point several buttons at the same thing.
+
+### SuperSearch, built in
+
+Point a button at **SuperSearch** for the full [SuperSearch](https://github.com/weedwhitesandwine/SuperSearch) plugin inside SuperHubOne: one box for words, a file name or a day. It finds folders, files by name (pictures included) and pages with the words inside them: handwriting in real-time recognition notebooks, typed text boxes, keywords, headings and your handwriting on PDFs and books. Type a day (nov 21, 21/11, yesterday, monday) to see everything written or added that day and why; words and a day together find pages from that day with those words. A When menu narrows it to the last week, the last month or dates you choose. Results open at the right page. You don't need the SuperSearch plugin installed as well.
+
+The simpler **Search** page (names, keywords and headings) is still there too.
+
+### Gamer's buttons
+
+Gamer's nine console buttons are its own: setting them up doesn't change the ten buttons the other looks share.
 
 ### Tapping a date on the calendar
 
