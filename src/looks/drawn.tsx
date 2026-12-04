@@ -15,7 +15,7 @@ import {Image, Text, TouchableOpacity, View} from 'react-native';
 
 import {AnalogClock} from '../analog';
 import type {DockItem, LookId} from '../config';
-import {ago, CONTROLS, DAYS, isoWeek, monthCells, MONTHS, pressDock, ThumbFace, timeParts, useNow, useRecentThumbs} from '../home';
+import {ago, CONTROLS, DAYS, isoWeek, monthCells, MONTHS, OWN_ICON_FILL, OwnIcon, pressDock, ThumbFace, timeParts, useNow, useRecentThumbs} from '../home';
 import {openFile} from '../open';
 import {noteTitle} from '../scanner';
 import {buttonPicture} from './icons';
@@ -231,16 +231,21 @@ function Buttons({g, look, S, nomad, items, onBlock, onNewNote}: {
   return (
     <>
       {items.slice(0, P.pos.length).map((d, i) => {
+        if (d.kind === 'none') return null; // an unused slot is blank
         const [cx, cy] = P.pos[i];
-        const {src} = buttonPicture(look as LookId, d.icon);
+        const {src, own} = buttonPicture(look as LookId, d.icon);
         const isz = B.icon * P.s, icy = cy + B.iconDy * P.s, ly = cy + P.labelDy;
-        const name = d.label || (d.kind === 'none' ? 'Set up' : '');
+        const name = d.label;
         return (
           <React.Fragment key={i}>
-            {src ? (
+            {own && d.icon ? (
+              <View style={[at(g, cx - isz / 2, icy - isz / 2, isz, isz), {alignItems: 'center', justifyContent: 'center'}]}>
+                <OwnIcon path={d.icon} box={isz * g.s * OWN_ICON_FILL.drawn} />
+              </View>
+            ) : src ? (
               <Image source={src} style={at(g, cx - isz / 2, icy - isz / 2, isz, isz)} resizeMode="contain" fadeDuration={0} />
             ) : (
-              <T g={g} x={cx} y={icy + B.empty.size * 0.35 * P.s} w={isz * 2} font={B.empty.font} size={B.empty.size * P.s} color={B.empty.color} align="center" text={d.kind === 'none' ? '+' : d.glyph} />
+              <T g={g} x={cx} y={icy + B.empty.size * 0.35 * P.s} w={isz * 2} font={B.empty.font} size={B.empty.size * P.s} color={B.empty.color} align="center" text={d.glyph} />
             )}
             <T g={g} x={cx} y={ly} w={118} font={L.font} size={L.size} color={L.color} align="center" ls={L.ls ?? 0} text={L.upper ? name.toUpperCase() : name} />
             <TouchableOpacity activeOpacity={0.6} onPress={() => pressDock(d, onBlock, onNewNote)} style={at(g, cx - 54, cy - 54, 108, ly - cy + 66)} />

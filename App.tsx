@@ -22,13 +22,14 @@ import {lookInfo, nomadLayout} from './src/looks';
 import {registerLookFonts} from './src/fonts/register';
 import {HeaderIcon} from './src/headericon';
 import {SearchScreen} from './src/supersearch/SearchScreen';
+import {FilesPage} from './src/files';
 import {stem as ssStem} from './src/supersearch/engine';
 import {openFile, openFolder} from './src/open';
 import {leavePlugin} from './src/bubble';
 import {allTitles} from './src/notetoc';
 
 const SCALE: Record<string, number> = {S: 1, M: 1.18, L: 1.4, XL: 1.7};
-const SUPERHUBONE_VERSION = '1.2.0';
+const SUPERHUBONE_VERSION = '1.2.1';
 
 const {DashboardNative} = NativeModules;
 
@@ -75,7 +76,7 @@ function DashboardScreen(): React.JSX.Element {
   // Home layout: a dock button can open one block on its own (null = the home page).
   const [focus, setFocus] = useState<number | null>(null);
   // ...or one of the two full-screen pages: starred pages / Supernote favourites.
-  const [page, setPage] = useState<'stars' | 'favourites' | 'recent' | 'supersearch' | null>(null);
+  const [page, setPage] = useState<'stars' | 'favourites' | 'recent' | 'supersearch' | 'files' | null>(null);
   // ...or the New note screen for a New note button.
   const [newNote, setNewNote] = useState<Extract<DockItem, {kind: 'create'}> | null>(null);
   // Reload config + bump `nonce` on mount and every dashboard (re)entry, so
@@ -212,7 +213,7 @@ function DashboardScreen(): React.JSX.Element {
     if (!cfg) return;
     if (block === 'settings') return CONTROLS.gear();
     if (block === 'close') return CONTROLS.fold();
-    if (block === 'stars' || block === 'favourites' || block === 'recent' || block === 'supersearch') return setPage(block);
+    if (block === 'stars' || block === 'favourites' || block === 'recent' || block === 'supersearch' || block === 'files') return setPage(block);
     const i = cfg.zones.findIndex(z => blockMatches(block, z));
     if (i >= 0) return setFocus(i);
     // No block of that kind yet (e.g. Search, Note Clips, To-do): add a default one, kept hidden on the home screen.
@@ -293,6 +294,7 @@ function DashboardScreen(): React.JSX.Element {
           s={ts.s}
         />
       )}
+      {cfg && page === 'files' && <FilesPage font={fontFamily} s={ts.s} />}
       {cfg && page === 'favourites' && <FavouritesPage paths={favPaths} nonce={nonce} font={fontFamily} s={ts.s} />}
       {cfg && !page && focused && (
         <ScrollView style={{flex: 1}}>

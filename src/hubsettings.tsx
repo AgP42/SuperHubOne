@@ -21,7 +21,7 @@ import {
   saveProfile,
   TextScale,
 } from './config';
-import {DockPicture, OPENABLE, SHELF_TITLES, USER_ICON_DIR} from './home';
+import {DockPicture, OPENABLE, OWN_ICON_FILL, OwnIcon, SHELF_TITLES, USER_ICON_DIR} from './home';
 import {ICONSETS} from './looks/icons';
 import {detectedNomad, lookInfo, LOOKS, nomadLayout, PREVIEWS} from './looks';
 import {buttonPicture} from './looks/icons';
@@ -113,6 +113,7 @@ const PAGES: {v: string; label: string; note: string}[] = [
   {v: 'keywords', label: 'Keywords', note: 'the keywords in your notes'},
   {v: 'search', label: 'Search', note: 'search names, keywords and headings'},
   {v: 'supersearch', label: 'SuperSearch', note: 'also your handwriting, text boxes and writing on PDFs, and what you wrote on any day'},
+  {v: 'files', label: 'Files', note: 'a file manager: every file and folder, hidden ones included, on the Supernote, an SD card or the whole system (read only)'},
   {v: 'clips', label: 'Note Clips', note: 'snippets you lassoed and clipped'},
   {v: 'todo', label: 'To-do', note: 'tasks you captured from notes'},
   {v: 'recent', label: 'Bookshelf', note: 'three shelves you choose: recent notes, recent reading, favourites, starred pages'},
@@ -334,7 +335,7 @@ function NameField({value, onSave}: {value: string; onSave: (v: string) => void}
   );
 }
 
-function ButtonEditor({i, d, n, setItem, swap, clear, openPicker, userIcons, look}: {
+function ButtonEditor({i, d, n, setItem, swap, clear, openPicker, userIcons, rescanIcons, look}: {
   look: LookId;
   i: number;
   d: DockItem;
@@ -344,13 +345,14 @@ function ButtonEditor({i, d, n, setItem, swap, clear, openPicker, userIcons, loo
   clear: () => void;
   openPicker: (p: Picker) => void;
   userIcons: string[];
+  rescanIcons: () => void;
 }) {
   const [pages, setPages] = useState(false);
   const [pics, setPics] = useState(false);
   const base = {label: d.label, glyph: d.glyph, icon: d.icon};
   const names = lookInfo(look).slotNames;
   const gamer = !!names; // a console: named buttons, no pictures
-  const icons = [...Object.keys(ICONSETS[look] ?? {}).sort(), ...userIcons];
+  const icons = [...userIcons, ...Object.keys(ICONSETS[look] ?? {}).sort()];
   return (
     <View style={[st.card, {borderColor: INK}]}>
       <View style={{flexDirection: 'row', alignItems: 'center', marginBottom: 6}}>
@@ -433,6 +435,16 @@ function ButtonEditor({i, d, n, setItem, swap, clear, openPicker, userIcons, loo
       </View>
       {pics && (
         <>
+          <View style={{borderWidth: 1.5, borderColor: '#c8c8c8', borderRadius: 14, padding: 14, marginBottom: 12}}>
+            <Text style={[st.p, {marginTop: 0}]}>
+              <Text style={{fontWeight: '700'}}>Your own pictures:</Text> copy PNG or JPG files into the folder{' '}
+              <Text style={{fontWeight: '700'}}>MyStyle/SuperHubOne/Icons</Text> on this Supernote, then tap Look again. They come first below, drawn the same size as the built-in icons (any empty border is trimmed off). Dark lines on white look best.
+            </Text>
+            <View style={[st.row, {alignItems: 'center'}]}>
+              <Btn label="Look again" onPress={rescanIcons} />
+              <Text style={{fontSize: T.small, color: GREY, marginLeft: 12}}>{userIcons.length ? `${userIcons.length} found` : 'None found yet'}</Text>
+            </View>
+          </View>
           <View style={{flexDirection: 'row', flexWrap: 'wrap'}}>
             {icons.map(name => {
               const on = name === d.icon;
@@ -452,10 +464,6 @@ function ButtonEditor({i, d, n, setItem, swap, clear, openPicker, userIcons, loo
               );
             })}
           </View>
-          <Text style={st.p}>
-            Your own pictures: copy PNG or JPG files into MyStyle/SuperHubOne/Icons on this Supernote (square, dark lines on white look best), then reopen settings.
-            {userIcons.length ? ` ${userIcons.length} found.` : ' None found yet.'}
-          </Text>
         </>
       )}
       </>}
@@ -525,8 +533,10 @@ function LookPicture({look, d, size}: {look: LookId; d: DockItem; size: number})
   const {src, own} = buttonPicture(look, d.icon);
   return (
     <View style={{width: size, height: size, borderRadius: 14, borderWidth: 1.5, borderColor: '#c8c8c8', alignItems: 'center', justifyContent: 'center', backgroundColor: '#ffffff', overflow: 'hidden'}}>
-      {src ? (
-        <Image source={src} style={own ? {width: size, height: size} : {width: size * 0.62, height: size * 0.62}} resizeMode={own ? 'cover' : 'contain'} fadeDuration={0} />
+      {own && d.icon ? (
+        <OwnIcon path={d.icon} box={size * OWN_ICON_FILL.settings} />
+      ) : src ? (
+        <Image source={src} style={{width: size * 0.62, height: size * 0.62}} resizeMode="contain" fadeDuration={0} />
       ) : (
         <Text style={{fontSize: size * 0.34, color: '#9a9a9a', fontWeight: '200'}}>{d.kind === 'none' ? '+' : d.glyph}</Text>
       )}
@@ -603,7 +613,7 @@ export function HubSettings(): React.JSX.Element {
     });
     listUserIcons().then(setUserIcons);
     // make the folder people drop their own icons into, so it is there to find
-    DashboardNative?.writeFile?.(`${USER_ICON_DIR}/README.txt`, 'Put your own SuperHubOne icons here: square PNG or JPG files. They appear in SuperHubOne settings under Picture.\n').catch(() => {});
+    DashboardNative?.writeFile?.(`${USER_ICON_DIR}/README.txt`, 'Put your own SuperHubOne icons here: PNG or JPG files. In SuperHubOne settings, pick a button, tap Choose a picture, then Look again.\n').catch(() => {});
   }, []);
 
   // The settings live in memory (config.ts), so a change is seen at once by the home screen and the
@@ -835,6 +845,7 @@ export function HubSettings(): React.JSX.Element {
             d={cur}
             n={dock.length}
             userIcons={userIcons}
+            rescanIcons={() => listUserIcons().then(setUserIcons)}
             setItem={d => setItem(sel, d)}
             swap={k =>
               update(c => {

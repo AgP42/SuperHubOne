@@ -246,8 +246,8 @@ export async function openNewest(root: string) {
 }
 
 export function pressDock(d: DockItem, onBlock: (b: string) => void, onNewNote?: (d: Extract<DockItem, {kind: 'create'}>) => void) {
-  if (d.kind === 'none') setRoute('config');
-  else if (d.kind === 'folder') openFolder(d.path);
+  if (d.kind === 'none') return; // an unused slot is blank and does nothing
+  if (d.kind === 'folder') openFolder(d.path);
   else if (d.kind === 'note') void openFile(d.path, 0);
   else if (d.kind === 'app') launchApp(d.component);
   else if (d.kind === 'today') void openToday(d.root);
@@ -258,10 +258,42 @@ export function pressDock(d: DockItem, onBlock: (b: string) => void, onNewNote?:
   else onBlock(d.block);
 }
 
+// ---- People's own button pictures ------------------------------------------------------------
+/** Share of a button's picture box the built-in icons actually fill, per look: an own picture is
+ *  trimmed of its empty border and drawn at the same size, so it sits level with the built-in ones. */
+export const OWN_ICON_FILL = {minimal: 0.42, pencil: 0.9, drawn: 0.8, settings: 0.5};
+
+const trimmedIcons = new Map<string, string>();
+
+/** An own picture (a path on the tablet), border cut away by the native module and cached. */
+export function OwnIcon({path, box}: {path: string; box: number}) {
+  const [p, setP] = useState(trimmedIcons.get(path));
+  useEffect(() => {
+    if (trimmedIcons.has(path)) return setP(trimmedIcons.get(path));
+    let live = true;
+    const done = (r?: string) => {
+      trimmedIcons.set(path, r || path);
+      if (live) setP(r || path);
+    };
+    Promise.resolve(DashboardNative?.trimmedIcon?.(path)).then(done, () => done());
+    return () => {
+      live = false;
+    };
+  }, [path]);
+  if (!p) return <View style={{width: box, height: box}} />;
+  return <Image source={{uri: 'file://' + p}} style={{width: box, height: box}} resizeMode="contain" fadeDuration={0} />;
+}
+
 /** A button's picture in Pencil sketch (the sketch alone) or Minimal (a line icon on a soft tile). */
 export function DockPicture({d, size, look = 'minimal'}: {d: DockItem; size: number; look?: LookId}) {
   const {src, own} = buttonPicture(look, d.icon);
   if (look === 'pencil') {
+    if (own && d.icon)
+      return (
+        <View style={{width: size, height: size, alignItems: 'center', justifyContent: 'center'}}>
+          <OwnIcon path={d.icon} box={size * OWN_ICON_FILL.pencil} />
+        </View>
+      );
     if (src) return <Image source={src} style={{width: size, height: size}} resizeMode="contain" fadeDuration={0} />;
     return (
       <View style={{width: size, height: size, alignItems: 'center', justifyContent: 'center'}}>
@@ -278,11 +310,17 @@ export function DockPicture({d, size, look = 'minimal'}: {d: DockItem; size: num
         <Text style={{fontSize: size * 0.34, color: '#9a9a9a', fontWeight: '200'}}>+</Text>
       </View>
     );
-  // built-in icons are line glyphs on a soft tile; people's own pictures fill the tile
+  // built-in icons are line glyphs on a soft tile; people's own pictures sit on it at the same size
+  if (own && d.icon)
+    return (
+      <View style={[tile, {backgroundColor: TILE}]}>
+        <OwnIcon path={d.icon} box={size * OWN_ICON_FILL.minimal} />
+      </View>
+    );
   if (src)
     return (
       <View style={[tile, {backgroundColor: TILE, overflow: 'hidden'}]}>
-        <Image source={src} style={own ? {width: size, height: size} : {width: size * 0.5, height: size * 0.5}} resizeMode={own ? 'cover' : 'contain'} fadeDuration={0} />
+        <Image source={src} style={{width: size * 0.5, height: size * 0.5}} resizeMode="contain" fadeDuration={0} />
       </View>
     );
   return (
@@ -300,16 +338,21 @@ export function Dock({items, onBlock, onNewNote, font, look = 'minimal', nomad}:
   const size = pencil ? (nomad ? 128 : 140) : nomad ? 96 : 116;
   return (
     <View style={{flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: pencil || nomad ? 6 : 20}}>
-      {items.map((d, i) => (
-        <TouchableOpacity key={i} onPress={() => pressDock(d, onBlock, onNewNote)} style={{width: '20%', alignItems: 'center', paddingVertical: nomad ? 10 : 14}}>
-          <DockPicture d={d} size={size} look={look} />
-          <Text
-            style={[pencil ? {fontSize: nomad ? 18 : 20, fontWeight: '600', color: INK, marginTop: 8} : {fontSize: nomad ? 16 : 18, fontWeight: '400', color: '#222222', marginTop: nomad ? 10 : 12}, ff]}
-            numberOfLines={1}>
-            {d.label || (d.kind === 'none' ? 'Set up' : '')}
-          </Text>
-        </TouchableOpacity>
-      ))}
+      {items.map((d, i) =>
+        // an unused slot keeps its place in the grid but is blank
+        d.kind === 'none' ? (
+          <View key={i} style={{width: '20%'}} />
+        ) : (
+          <TouchableOpacity key={i} onPress={() => pressDock(d, onBlock, onNewNote)} style={{width: '20%', alignItems: 'center', paddingVertical: nomad ? 10 : 14}}>
+            <DockPicture d={d} size={size} look={look} />
+            <Text
+              style={[pencil ? {fontSize: nomad ? 18 : 20, fontWeight: '600', color: INK, marginTop: 8} : {fontSize: nomad ? 16 : 18, fontWeight: '400', color: '#222222', marginTop: nomad ? 10 : 12}, ff]}
+              numberOfLines={1}>
+              {d.label}
+            </Text>
+          </TouchableOpacity>
+        ),
+      )}
     </View>
   );
 }

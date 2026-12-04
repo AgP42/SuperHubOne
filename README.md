@@ -20,7 +20,7 @@ SuperHubOne brings together [SuperHub](https://github.com/weedwhitesandwine/Supe
 | **Lattice** | An outlined honeycomb: black lines on white, no filled blocks. |
 | **Ready** | An 8-bit home computer at the READY prompt, with pixel icons. Your recent pages are a disk listing. |
 
-Every look except Gamer has its own set of 48 icons, drawn in its own style, plus pictures for the apps people add to Supernotes (Joplin, Obsidian, Syncthing, Kindle, KOReader, EinkBro, SuperPen, InkFlow, InkHub). When you change look, your buttons keep their pictures in the new style.
+Every look except Gamer has its own set of 48 icons, drawn in its own style, plus pictures for the apps people add to Supernotes (Joplin, Obsidian, Syncthing, Kindle, KOReader, EinkBro, SuperPen, InkFlow, InkHub) and for everyday things (hamburger, pizza, utensils, shopping, apple, cake, wallet, plane, music, camera, people, paw, water, sleep, pill, target, gift). When you change look, your buttons keep their pictures in the new style.
 
 | | |
 |---|---|
@@ -42,13 +42,17 @@ Give each button a name and point it at:
 
 - a folder, or a note or document
 - any app installed on your Supernote
-- a SuperHubOne page: Favourites, Starred pages, Keywords, Search, **SuperSearch**, Note Clips, To-do or the Bookshelf
+- a SuperHubOne page: Favourites, Starred pages, Keywords, Search, **SuperSearch**, **Files**, Note Clips, To-do or the Bookshelf
 - a **new note** (choose its name, folder, page style, handwriting recognition and orientation) or a **new typed document**
 - **today's notebook** in a folder of dated notebooks (`YYYY/YYYY-MM-DD.note`), for a planner or journal
 - the **newest file in a folder**: whichever note, PDF, EPUB or other document arrived or changed most recently, whatever it is called. Handy when another app drops a new file in a folder every day.
 - closing SuperHubOne (the same as the ⌄ button)
 
 Any button can open anything, and you can point several buttons at the same thing.
+
+### Files, a file manager
+
+Point a button at **Files** to browse everything on the Supernote, hidden files and folders (names starting with a dot) included, which the Supernote's own file manager never shows. Switch between Internal storage, an SD card and the whole system, go up a folder, sort by name, newest or largest, and turn hidden files on or off. Notes, PDFs and books open in the Supernote's own reader; any other file shows its size and date, and its text when it is a text file (settings, sync ignore lists, logs). Files only reads: it never changes, moves or deletes anything. Folders the Supernote keeps private say so instead of looking empty.
 
 ### SuperSearch, built in
 
@@ -84,7 +88,7 @@ If you already use SuperHub, SuperHub-v2 or SuperHub-v3, SuperHubOne starts from
 
 To change look later, open settings with the gear and tap **Change look**.
 
-**Your own pictures**: copy square PNG or JPG files into `MyStyle/SuperHubOne/Icons`, then reopen settings. They appear after the built-in icons.
+**Your own pictures**: copy PNG or JPG files into `MyStyle/SuperHubOne/Icons`, then in settings tap **Choose a picture** → **Look again**. They come first in the list and are drawn the same size as the built-in icons: any empty border is trimmed off.
 
 ## Your settings
 
@@ -109,6 +113,7 @@ Version 1.0.0 kept one shared settings file, which two syncing Supernotes could 
 npm ci
 ./buildPlugin.sh                    # -> build/outputs/SuperHubOne.snplg
 bash asset-src/build-assets.sh      # redraw the looks' artwork, icons and previews (needs Chromium)
+python3 -I asset-src/pencil-icons.py # redraw Pencil sketch's everyday icons (rsvg-convert, ImageMagick); then asset-src/write-modules.py
 bash asset-src/build-samples.sh     # redraw the sample pictures in docs/img
 ```
 

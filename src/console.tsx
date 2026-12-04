@@ -48,7 +48,7 @@ export function ConsoleHome({items, labels, hour24, nonce, onBlock, onNewNote}: 
   const battery = level !== null ? ` · ${batteryBars(level)} ${level}%` : '';
 
   const press = (i: number) => items[i] && pressDock(items[i], onBlock, onNewNote);
-  const name = (i: number) => (items[i]?.label || (items[i]?.kind === 'none' ? '—' : ''));
+  const name = (i: number) => (items[i]?.kind === 'none' ? '' : items[i]?.label || '');
   // a plain function (not a component made inside render), so the names update in place each minute
   const label = (i: number, x: number, y: number, align: 'left' | 'center' | 'right' = 'center', w = 200) =>
     labels ? (

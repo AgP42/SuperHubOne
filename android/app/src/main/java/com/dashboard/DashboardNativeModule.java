@@ -271,6 +271,83 @@ public class DashboardNativeModule extends ReactContextBaseJavaModule {
     }
 
     /**
+     * The Files page: one folder with everything a file manager shows, hidden
+     * (dot) files included. {ok:false} when the folder can't be read at all
+     * (outside what the plugin may see), so the page can say so instead of
+     * showing an empty folder. Read only: nothing here changes a file.
+     */
+    @ReactMethod
+    public void listDirDetailed(String dirPath, Promise promise) {
+        WritableMap res = Arguments.createMap();
+        try {
+            File dir = new File(dirPath);
+            File[] children = dir.listFiles();
+            WritableArray out = Arguments.createArray();
+            res.putBoolean("ok", children != null);
+            if (children != null) {
+                for (File c : children) {
+                    WritableMap m = Arguments.createMap();
+                    boolean isDir = c.isDirectory();
+                    m.putString("name", c.getName());
+                    m.putString("path", c.getAbsolutePath());
+                    m.putBoolean("isDir", isDir);
+                    m.putDouble("mtime", (double) c.lastModified());
+                    m.putDouble("size", isDir ? -1 : (double) c.length());
+                    m.putBoolean("hidden", c.getName().startsWith(".") || c.isHidden());
+                    m.putBoolean("readable", c.canRead());
+                    boolean link = false;
+                    try { link = java.nio.file.Files.isSymbolicLink(c.toPath()); } catch (Throwable ignored) {}
+                    m.putBoolean("link", link);
+                    out.pushMap(m);
+                }
+            }
+            res.putArray("items", out);
+            promise.resolve(res);
+        } catch (Exception e) {
+            res.putBoolean("ok", false);
+            res.putArray("items", Arguments.createArray());
+            res.putString("error", e.getClass().getSimpleName() + ": " + e.getMessage());
+            promise.resolve(res);
+        }
+    }
+
+    /**
+     * The start of a file for the Files page's viewer: up to maxBytes as UTF-8,
+     * with binary=true when it holds NUL bytes (a picture, an app, a database),
+     * so the page doesn't print garbage.
+     */
+    @ReactMethod
+    public void readTextHead(String path, double maxBytes, Promise promise) {
+        WritableMap res = Arguments.createMap();
+        java.io.FileInputStream in = null;
+        try {
+            File f = new File(path);
+            res.putDouble("size", (double) f.length());
+            int want = (int) Math.max(0, Math.min(maxBytes, Math.min(f.length(), 1 << 20)));
+            byte[] buf = new byte[want];
+            in = new java.io.FileInputStream(f);
+            int got = 0;
+            while (got < want) {
+                int n = in.read(buf, got, want - got);
+                if (n < 0) break;
+                got += n;
+            }
+            boolean binary = false;
+            for (int i = 0; i < got; i++) if (buf[i] == 0) { binary = true; break; }
+            res.putBoolean("ok", true);
+            res.putBoolean("binary", binary);
+            res.putBoolean("cut", got < f.length());
+            res.putString("text", binary ? "" : new String(buf, 0, got, "UTF-8"));
+        } catch (Exception e) {
+            res.putBoolean("ok", false);
+            res.putString("error", e.getClass().getSimpleName() + ": " + e.getMessage());
+        } finally {
+            if (in != null) try { in.close(); } catch (Exception ignored) {}
+        }
+        promise.resolve(res);
+    }
+
+    /**
      * Removable storage roots (SD cards), e.g. ["/storage/1C04-5DD5"]. The
      * PluginHost's view of /storage does NOT list mounted cards (verified in
      * SuperSearch), so ask Android: StorageManager volumes (API 30+) plus the
@@ -416,6 +493,62 @@ public class DashboardNativeModule extends ReactContextBaseJavaModule {
             promise.resolve(new File(path).exists());
         } catch (Exception e) {
             promise.resolve(false);
+        }
+    }
+
+    /** A person's own button picture with its empty border cut away (transparent or near-white
+     *  edges), centred on a square transparent canvas, so every own icon can be drawn at the same
+     *  size as the built-in ones. Cached in the cache folder under a name that changes when the
+     *  file does; resolves the copy's path, or the original path if it can't be read. */
+    @ReactMethod
+    public void trimmedIcon(String path, Promise promise) {
+        try {
+            File src = new File(path);
+            if (!src.exists()) { promise.resolve(path); return; }
+            File dir = new File(getReactApplicationContext().getCacheDir(), "superhubone-icons");
+            if (!dir.exists()) dir.mkdirs();
+            String prefix = "icon-" + Integer.toHexString(path.hashCode()) + "-";
+            File out = new File(dir, prefix + src.lastModified() + "-" + src.length() + ".png");
+            if (out.exists() && out.length() > 0) { promise.resolve(out.getAbsolutePath()); return; }
+
+            android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+            o.inJustDecodeBounds = true;
+            android.graphics.BitmapFactory.decodeFile(path, o);
+            int sample = 1;
+            while (Math.max(o.outWidth, o.outHeight) / (sample * 2) >= 512) sample *= 2;
+            o = new android.graphics.BitmapFactory.Options();
+            o.inSampleSize = sample;
+            Bitmap bm = android.graphics.BitmapFactory.decodeFile(path, o);
+            if (bm == null) { promise.resolve(path); return; }
+
+            int w = bm.getWidth(), h = bm.getHeight();
+            int[] px = new int[w * h];
+            bm.getPixels(px, 0, w, 0, 0, w, h);
+            int left = w, top = h, right = -1, bottom = -1;
+            for (int y = 0; y < h; y++) {
+                for (int x = 0; x < w; x++) {
+                    int c = px[y * w + x];
+                    boolean empty = Color.alpha(c) < 24 || (Color.red(c) > 235 && Color.green(c) > 235 && Color.blue(c) > 235);
+                    if (empty) continue;
+                    if (x < left) left = x;
+                    if (x > right) right = x;
+                    if (y < top) top = y;
+                    if (y > bottom) bottom = y;
+                }
+            }
+            if (right < left || bottom < top) { left = 0; top = 0; right = w - 1; bottom = h - 1; } // nothing but border: keep it whole
+            int cw = right - left + 1, ch = bottom - top + 1, side = Math.max(cw, ch);
+            Bitmap sq = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888);
+            new Canvas(sq).drawBitmap(Bitmap.createBitmap(bm, left, top, cw, ch), (side - cw) / 2f, (side - ch) / 2f, null);
+            try (java.io.FileOutputStream fo = new java.io.FileOutputStream(out, false)) {
+                sq.compress(Bitmap.CompressFormat.PNG, 100, fo);
+            }
+            // drop older trimmed copies of the same file
+            File[] old = dir.listFiles();
+            if (old != null) for (File f : old) if (f.getName().startsWith(prefix) && !f.getName().equals(out.getName())) f.delete();
+            promise.resolve(out.getAbsolutePath());
+        } catch (Throwable e) {
+            promise.resolve(path);
         }
     }
 
@@ -880,10 +1013,17 @@ public class DashboardNativeModule extends ReactContextBaseJavaModule {
                 // No long-press: a tap opens the dashboard, a drag moves the bubble.
                 // (Long-press-to-delete fired on slow e-ink taps → the bubble vanished.
                 //  The bubble is turned off from Settings → Look instead.)
+                // The listener keeps its OWN reference to this bubble's params: the static
+                // overlayParams is nulled by hide/show (and by a reinstall's cleanup), and a
+                // drag still in progress on a bubble being replaced then crashed the host
+                // (NullPointerException writing LayoutParams.x, seen on the Manta, 1.2.1 test).
+                final WindowManager.LayoutParams lp = overlayParams;
+                final WindowManager bubbleWm = wm;
                 panel.setOnTouchListener((v, ev) -> {
+                    if (v.getParent() == null) return false; // already taken off the screen
                     switch (ev.getAction()) {
                         case MotionEvent.ACTION_DOWN:
-                            startX = overlayParams.x; startY = overlayParams.y;
+                            startX = lp.x; startY = lp.y;
                             startRawX = ev.getRawX(); startRawY = ev.getRawY();
                             dragging = false;
                             return true;
@@ -894,10 +1034,10 @@ public class DashboardNativeModule extends ReactContextBaseJavaModule {
                                 int vw = v.getWidth(), vh = v.getHeight();
                                 int maxX = Math.max(0, screenW() - vw);
                                 int maxY = Math.max(0, screenH() - vh);
-                                overlayParams.x = clamp(startX + (int) dx, 0, maxX);
-                                overlayParams.y = clamp(startY + (int) dy, 0, maxY);
-                                lastX = overlayParams.x; lastY = overlayParams.y;
-                                try { wm.updateViewLayout(overlayView, overlayParams); } catch (Exception ignored) {}
+                                lp.x = clamp(startX + (int) dx, 0, maxX);
+                                lp.y = clamp(startY + (int) dy, 0, maxY);
+                                lastX = lp.x; lastY = lp.y;
+                                try { bubbleWm.updateViewLayout(v, lp); } catch (Exception ignored) {}
                             }
                             return true;
                         }
@@ -916,10 +1056,10 @@ public class DashboardNativeModule extends ReactContextBaseJavaModule {
                     panel.post(() -> {
                         try {
                             int x = Math.max(0, screenW() - panel.getWidth() - dp(12));
-                            overlayParams.x = x;
+                            lp.x = x;
                             lastX = x;
-                            lastY = overlayParams.y;
-                            wm.updateViewLayout(panel, overlayParams);
+                            lastY = lp.y;
+                            bubbleWm.updateViewLayout(panel, lp);
                         } catch (Exception ignored) {}
                     });
                 }

@@ -1,6 +1,13 @@
 # Changelog
 
-## Next version (not released yet)
+## 1.2.1 (4 December 2026)
+
+- **Files page.** A file manager any button can open. It shows every file and folder, hidden ones included (names starting with a dot, which the Supernote's own file manager leaves out), on Internal storage, an SD card or the whole system. Sort by name, newest or largest; hidden files on or off. Notes, PDFs and books open in the Supernote's reader; other files show their size, date and, for text files, what they say. Read only: it never changes a file.
+- **Fixed: a crash when dragging the floating house.** Dragging it while SuperHubOne was being reloaded (after installing an update, for instance) could close the plugin.
+- **Unused buttons are blank.** A slot with nothing set up no longer shows "Set up" and a dashed box on the home screen: it shows nothing and does nothing when tapped, and the other buttons keep their places. Settings still marks it with "+". On Gamer, an unused button has no name under it.
+- **Your own pictures sit level with the built-in icons.** An own picture used to be drawn edge to edge, so its size depended on the file: a wide empty border made it tiny, none made it fill the whole tile. SuperHubOne now trims off any empty (transparent or white) border once, keeps the trimmed copy, and draws it at the same size as the built-in icons, in every look and in Settings. Any shape of picture works.
+- **Easier to find where your own pictures go.** Under Choose a picture, the first thing is now a box naming the folder (MyStyle/SuperHubOne/Icons) with a **Look again** button that picks up new files without leaving Settings. Your own pictures come first in the list.
+- **17 new icons in every look:** hamburger, pizza, utensils, shopping cart, apple, cake, wallet, plane, music, camera, people, paw, water, sleep, pill, target and gift, each drawn in its look's own style. Handy for meal planners, budgets, trips, pets and health.
 
 - **Analog clocks.** Settings → Clock now offers Digital or Analog for every look except Gamer. Each look gets its own dial: a hand-drawn one with a hatched rim (Pencil sketch), a thin line dial (Minimal), hands on Orbit's ring, a cut-corner frame (Interface), an outlined hexagon (Lattice) and a pixel dial (Ready). The hands move once a minute, on the minute; there is no second hand, which would make e-ink flicker. In Interface and Lattice the date moves beside the dial.
 
