@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.2 (5 December 2026)
+
+- **Fixed: files that wouldn't open.** With no notebook or document open behind SuperHubOne (opened over the home screen, Settings or another app), tapping a recent file, a button or a search result could do nothing at all until the tablet was restarted. SuperHubOne now opens the file another way when that happens. Likewise, tapping the file that was last open while another app (the file manager, for instance) was in front now brings it forward instead of doing nothing.
+- **SuperSearch page: words run together are found.** The handwriting recognition sometimes joins two words (“are incomplete” read as “areincomplete”). On pages, a word of four letters or more is now also found inside a longer word, shown as a close match. File and folder names still match from the start of a word.
+- **SuperSearch page: fixed searching from an open PDF.** The page on screen could go missing from results and reading could stop for good, because the tablet sometimes never answers with the PDF open. The old text now stays until a new reading succeeds, and a request without an answer is given up after a few seconds.
+- **SuperSearch page: pages with no words count as read.** A PDF page where the recognition finds no words (ticks, underlines, a drawing) is now done instead of being tried again on every open.
+- **SuperSearch page: one read at a time.** Leaving the search page and coming back used to start a second read of your files beside the one still running, so both went slower and could get in each other's way. The page now stays where you left it, results included, and catches up after the read that's running.
+- **SuperSearch page: clearer count.** The handwriting count now says "14 of the 17 pages you wrote on are read": pages written on, not PDFs.
+
 ## 1.2.1 (4 December 2026)
 
 - **Files page.** A file manager any button can open. It shows every file and folder, hidden ones included (names starting with a dot, which the Supernote's own file manager leaves out), on Internal storage, an SD card or the whole system. Sort by name, newest or largest; hidden files on or off. Notes, PDFs and books open in the Supernote's reader; other files show their size, date and, for text files, what they say. Read only: it never changes a file.

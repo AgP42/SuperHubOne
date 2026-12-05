@@ -29,7 +29,7 @@ import {leavePlugin} from './src/bubble';
 import {allTitles} from './src/notetoc';
 
 const SCALE: Record<string, number> = {S: 1, M: 1.18, L: 1.4, XL: 1.7};
-const SUPERHUBONE_VERSION = '1.2.1';
+const SUPERHUBONE_VERSION = '1.2.2';
 
 const {DashboardNative} = NativeModules;
 
@@ -78,6 +78,8 @@ function DashboardScreen(): React.JSX.Element {
   // ...or one of the two full-screen pages: starred pages / Supernote favourites.
   const [page, setPage] = useState<'stars' | 'favourites' | 'recent' | 'supersearch' | 'files' | null>(null);
   // ...or the New note screen for a New note button.
+  const [ssOn, setSsOn] = useState(false);
+  const [ssWake, setSsWake] = useState(0);
   const [newNote, setNewNote] = useState<Extract<DockItem, {kind: 'create'}> | null>(null);
   // Reload config + bump `nonce` on mount and every dashboard (re)entry, so
   // zones re-read their data against the fresh config in one render even though
@@ -213,7 +215,12 @@ function DashboardScreen(): React.JSX.Element {
     if (!cfg) return;
     if (block === 'settings') return CONTROLS.gear();
     if (block === 'close') return CONTROLS.fold();
-    if (block === 'stars' || block === 'favourites' || block === 'recent' || block === 'supersearch' || block === 'files') return setPage(block);
+    if (block === 'supersearch') {
+      setSsOn(true);
+      setSsWake(w => w + 1);
+      return setPage(block);
+    }
+    if (block === 'stars' || block === 'favourites' || block === 'recent' || block === 'files') return setPage(block);
     const i = cfg.zones.findIndex(z => blockMatches(block, z));
     if (i >= 0) return setFocus(i);
     // No block of that kind yet (e.g. Search, Note Clips, To-do): add a default one, kept hidden on the home screen.
@@ -231,9 +238,10 @@ function DashboardScreen(): React.JSX.Element {
   const starFolders = (cfg?.zones.find(z => z.type === 'stars') as any)?.folders ?? [];
   const favPaths: string[] = (cfg?.zones.find(z => z.type === 'favourites') as any)?.paths ?? [];
 
-  if (newNote) return <NewNoteScreen d={newNote} onClose={() => setNewNote(null)} />;
-  if (page === 'supersearch')
-    return (
+  // The search page stays alive once opened, hidden while away, so leaving and coming back never starts a
+  // second read of the files beside one still running: it catches up after it instead.
+  const ss = ssOn ? (
+    <View style={{flex: 1, display: page === 'supersearch' ? 'flex' : 'none'}}>
       <SearchScreen
         onClose={leavePlugin}
         onBack={() => setPage(null)}
@@ -243,9 +251,19 @@ function DashboardScreen(): React.JSX.Element {
         headings={async () => (await allTitles()).map(t => ({path: t.file, name: ssStem(t.file), p: t.page, t: t.title}))}
         version={SUPERHUBONE_VERSION}
         credit="part of SuperHubOne"
+        wake={ssWake}
       />
-    );
+    </View>
+  ) : null;
+  // Every screen sits beside it, in the same place, so switching screens never throws it away.
+  const shell = (content: React.ReactNode) => (
+    <View style={{flex: 1}}>
+      {page === 'supersearch' ? null : content}
+      {ss}
+    </View>
+  );
 
+  if (newNote) return shell(<NewNoteScreen d={newNote} onClose={() => setNewNote(null)} />);
   const look = home?.look ?? 'minimal';
   const info = lookInfo(look);
   const nomad = nomadLayout(home?.screen);
@@ -254,13 +272,13 @@ function DashboardScreen(): React.JSX.Element {
 
   // Gamer and the four drawn looks fill the page themselves (their own cog and close buttons).
   if (cfg && home && !page && !focused && info.renderer === 'console')
-    return <ConsoleHome items={home.gamerDock.slice(0, info.slots)} labels={home.labels !== false} hour24={home.hour24} nonce={nonce} onBlock={openBlock} onNewNote={setNewNote} />;
+    return shell(<ConsoleHome items={home.gamerDock.slice(0, info.slots)} labels={home.labels !== false} hour24={home.hour24} nonce={nonce} onBlock={openBlock} onNewNote={setNewNote} />);
   if (cfg && home && !page && !focused && info.renderer === 'drawn')
-    return (
+    return shell(
       <DrawnHome look={look as DrawnLook} nomad={nomad} items={home.dock} hour24={home.hour24} analog={home.analog === true} recent={home.recent > 0} nonce={nonce} onBlock={openBlock} onNewNote={setNewNote} onDay={dayTap} />
     );
 
-  return (
+  return shell(
     <View style={ui.container}>
       <View style={ui.header}>
         {/* Configuration pinned far left; the name centred; refresh + fold on the right. */}

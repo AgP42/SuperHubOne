@@ -42,6 +42,23 @@ export function openFolder(path: string) {
  * PluginFileAPI.openFile is 0-based: a value >= 0 jumps to that page, -1 keeps
  * the last viewed page.
  */
+/** A plugin call that may never answer: reject after `ms` so the caller can fall back. */
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error('timed out')), ms);
+    Promise.resolve(p).then(
+      v => {
+        clearTimeout(t);
+        resolve(v);
+      },
+      e => {
+        clearTimeout(t);
+        reject(e);
+      },
+    );
+  });
+}
+
 function toZeroBasedPage(page: number): number {
   return page && page > 0 ? page - 1 : -1;
 }
@@ -52,19 +69,31 @@ function toZeroBasedPage(page: number): number {
 async function openViaSdk(path: string, sdkPage: number): Promise<boolean> {
   const fn = (PluginFileAPI as any)?.openFile;
   if (typeof fn !== 'function') return false;
-  // The file already open underneath keeps its own page when opened again: jump to the page instead.
+  // The SDK opener goes through the notes or document app under the plugin. With neither open (the
+  // hub opened over the home screen, Settings or another app) its call never answers and nothing
+  // opens, so then use the intents instead.
+  let curPath: string | null = null;
   try {
-    const cur: any = await PluginCommAPI.getCurrentFilePath();
-    const curPath = typeof cur === 'string' ? cur : cur?.success ? cur.result : null;
-    if (curPath && curPath === path) {
-      if (sdkPage >= 0) await PluginCommAPI.jumpToPage(sdkPage);
-      return true;
-    }
+    const cur: any = await withTimeout(PluginCommAPI.getCurrentFilePath(), 2000);
+    curPath = typeof cur === 'string' ? cur : cur?.success ? cur.result : null;
   } catch {
-    /* fall through to opening it */
+    curPath = null;
+  }
+  if (!curPath) return false;
+  // The file already open underneath keeps its own page when opened again: jump to the page first.
+  // Then open it anyway: "open underneath" may be behind another app (the file manager, Settings), and
+  // only opening brings it to the front; it opens on the page just jumped to.
+  if (curPath === path) {
+    try {
+      if (sdkPage >= 0) await withTimeout(PluginCommAPI.jumpToPage(sdkPage), 2000);
+    } catch {}
+    try {
+      await withTimeout(PluginFileAPI.openFile(path, -1), 3000);
+    } catch {}
+    return true;
   }
   try {
-    const res: any = await PluginFileAPI.openFile(path, sdkPage);
+    const res: any = await withTimeout(PluginFileAPI.openFile(path, sdkPage), 3000);
     if (res === true) return true;
     if (res && typeof res === 'object') {
       if (res.success === false) return false;
