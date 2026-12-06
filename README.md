@@ -2,7 +2,9 @@
 
 **SuperHubOne** is a home screen for Supernote with seven looks to choose from. Each look has a clock, buttons you name and point at anything, and your recent pages at a glance. It sets itself up for the Manta or the Nomad.
 
-SuperHubOne brings together [SuperHub](https://github.com/weedwhitesandwine/SuperHub), [SuperHub-v2](https://github.com/weedwhitesandwine/SuperHub-v2) and [SuperHub-v3](https://github.com/weedwhitesandwine/SuperHub-v3), and adds four new looks. It is based on [SuperDashboard](https://github.com/AgP42/SuperDashboard) by **AgP42**, used under the MIT licence. Thank you to AgP42 for the original plugin.
+SuperHubOne brings together [SuperHub](https://github.com/weedwhitesandwine/SuperHub), [SuperHub-v2](https://github.com/weedwhitesandwine/SuperHub-v2) and [SuperHub-v3](https://github.com/weedwhitesandwine/SuperHub-v3), and adds four new looks.
+
+**Big thanks to [AgP42](https://github.com/AgP42)**, who made [SuperDashboard](https://github.com/AgP42/SuperDashboard), the OG Supernote home screen. SuperHubOne started life as a fork of it, and most of the code under the hood is still AgP42's work, used under the MIT licence. Go and check out the original, and if you enjoy SuperHubOne, AgP42 welcomes support at [ko-fi.com/agp42](https://ko-fi.com/agp42).
 
 ![SuperHubOne](docs/img/0-hero.png)
 
