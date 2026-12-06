@@ -750,10 +750,34 @@ public class DashboardNativeModule extends ReactContextBaseJavaModule {
     // Settings → Diagnostics → Debug log. Off = logcat only, no file. Static so
     // it holds for the whole PluginHost process; JS sets it on every config load/save.
     private static volatile boolean fileLog = true;
+    // The setting is also kept in SharedPreferences: lines logged when the plugin
+    // starts, before JS has read config.json, must already honour "No log".
+    private static volatile boolean fileLogLoaded = false;
+    private static final String LOG_PREFS = "superhubone";
+    private static final String PREF_FILE_LOG = "fileLog";
+
+    private void loadFileLogOnce() {
+        if (fileLogLoaded) return;
+        try {
+            // Default false, like the debugLog setting: never write a file before the user asked.
+            fileLog = getReactApplicationContext()
+                    .getSharedPreferences(LOG_PREFS, Context.MODE_PRIVATE)
+                    .getBoolean(PREF_FILE_LOG, false);
+        } catch (Exception ignored) {
+        }
+        fileLogLoaded = true;
+    }
 
     @ReactMethod
     public void setFileLog(boolean on, Promise promise) {
         fileLog = on;
+        fileLogLoaded = true;
+        try {
+            getReactApplicationContext()
+                    .getSharedPreferences(LOG_PREFS, Context.MODE_PRIVATE)
+                    .edit().putBoolean(PREF_FILE_LOG, on).apply();
+        } catch (Exception ignored) {
+        }
         promise.resolve(true);
     }
 
@@ -762,6 +786,7 @@ public class DashboardNativeModule extends ReactContextBaseJavaModule {
         // Mirror to logcat first: it survives whatever happens to the file
         // (`adb logcat -s SuperDashboard`).
         android.util.Log.i("SuperDashboard", text);
+        loadFileLogOnce();
         if (!fileLog) {
             promise.resolve(true);
             return;
